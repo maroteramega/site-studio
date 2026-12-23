@@ -529,6 +529,36 @@ header .brand .cloud.off{border-color:#4a3a1f;color:#e0c48a;background:#241d10}
 @media (max-width:900px){#colorPanel{inset-inline:12px;bottom:64px;width:auto}}
 
 </style>
+<style>
+/* ============ عمرو للمواقع v9 — الديسكتوب هو الأساس: المعاينة شباك كبير ============ */
+
+/* الشغل في وضع الديسكتوب: المحرر يضيق والمعاينة تاخد معظم المساحة */
+body.desk main{grid-template-columns:262px minmax(0,.8fr) minmax(0,1.62fr)}
+@media (max-width:1240px){
+  body.desk main{grid-template-columns:226px minmax(0,.82fr) minmax(0,1.5fr)}
+}
+
+/* شكل شباك متصفح مفتوح بدل إطار التليفون */
+body.desk .device{padding:24px 0 0;border-radius:12px;overflow:hidden;
+  box-shadow:0 0 0 1px #2b3d4f,0 26px 60px -26px #000;background:#0b1219}
+body.desk .device::before{content:'';position:absolute;top:0;left:0;right:0;height:24px;
+  background-color:#0e1720;
+  background-image:radial-gradient(circle,#ff5f57 3px,transparent 3.4px),radial-gradient(circle,#febc2e 3px,transparent 3.4px),radial-gradient(circle,#28c840 3px,transparent 3.4px);
+  background-position:14px 12px,30px 12px,46px 12px;
+  background-size:12px 12px;background-repeat:no-repeat;
+  border-bottom:1px solid #1e2c3a;border-radius:12px 12px 0 0}
+body.desk .notch,body.desk .statusbar{display:none}
+body.desk .screen{border-radius:0 0 12px 12px}
+body.desk #devGrip{inset-inline-end:-11px;height:78px}
+
+/* أرقام المقاس تتقري من الشمال لليمين */
+#pvBar .devsize,.phone-head .t b{direction:ltr;unicode-bidi:isolate;display:inline-block}
+/* زرار الألوان بعلم ملوّن بدل الإيموجي */
+#btnColors{display:inline-flex;align-items:center;gap:6px}
+#btnColors::before{content:'';width:11px;height:11px;border-radius:3px;
+  background:conic-gradient(#f43f5e,#f59e0b,#22c55e,#38bdf8,#a855f7,#f43f5e);display:block}
+
+</style>
 </head>
 <body>
 <header>
@@ -1178,7 +1208,7 @@ const RECIPES = [
   w:'جوه <body> في المكان اللي عايز الفيديو يظهر فيه.',
   h:'<video class="vid" controls poster="https://picsum.photos/600/340">\n  <source src="https://www.w3schools.com/html/mov_bbb.mp4" type="video/mp4">\n</video>',
   c:'.vid {\n  width: 100%;\n  border-radius: 14px;\n  background: #000;\n}',
-  n:['<video> بيشغل فيديو جوه الصفحة','controls بتظهر أزرار التشغيل والصوت','poster صورة بتظهر قبل ما الفيديو يشتغل','<source> هو مكان الفيديو نفسه','لفيديو يوتيوب استخدم <iframe> بدل <video>']
+  n:['<video> بيشغل فيديو جوه الصفحة','controls بتظهر أزرار التشغيل والصوت','poster صورة بتظهر قبل ما الفيديو يشتغل','<source> هو مكان ال��يديو نفسه','لفيديو يوتيوب استخدم <iframe> بدل <video>']
 },
 {
   t:'فورم تواصل', k:'فورم form تواصل input اسم رسالة ارسال',
@@ -3787,9 +3817,9 @@ if(document.readyState !== 'loading') init();
 (function () {
   'use strict';
 
-  var W_KEY = 'amr_dev_w', M_KEY = 'amr_dev_mode', D_KEY = 'amr_desk_w';
+  var W_KEY = 'amr_dev_w', M_KEY = 'amr_dev_mode', D_KEY = 'amr_desk_w', A_KEY = 'amr_desk_auto';
   var MIN_W = 300, MAX_W = 520;
-  var MIN_D = 900, MAX_D = 1600;
+  var MIN_D = 640, MAX_D = 1920;
   var RATIO = 844 / 390;
 
   if (!state.devW) {
@@ -3800,7 +3830,9 @@ if(document.readyState !== 'loading') init();
     var sd = parseInt(localStorage.getItem(D_KEY) || '0', 10);
     state.devD = (sd >= MIN_D && sd <= MAX_D) ? sd : 1366;
   }
-  if (!state.devMode) state.devMode = localStorage.getItem(M_KEY) || 'mobile';
+  /* الديسكتوب هو الوضع الافتراضي: المعاينة شباك كبير ياخد معظم مساحة الشغل */
+  if (!state.devMode) state.devMode = localStorage.getItem(M_KEY) || 'desktop';
+  if (state.deskAuto === undefined) state.deskAuto = localStorage.getItem(A_KEY) !== '0';
   if (state.browse === undefined) state.browse = false;
 
   function dims() {
@@ -3811,10 +3843,21 @@ if(document.readyState !== 'loading') init();
   window.fitDevice = function () {
     var stage = el('stage'), device = el('device'), outer = el('deviceOuter');
     if (!stage || !device) return;
-    var d = dims();
+    var desk = state.devMode === 'desktop';
+    document.body.classList.toggle('desk', desk);
     var full = document.body.classList.contains('fs');
     var availW = (full ? window.innerWidth : stage.clientWidth) - 28;
     var availH = (full ? window.innerHeight - 44 : stage.clientHeight) - 28;
+    var d;
+    if (desk) {
+      /* مفيش سحب يدوي؟ يبقى الشاشة تاخد عرض الشغل كله ١:١ بدل ما تتصغّر */
+      if (state.deskAuto !== false) {
+        state.devD = Math.max(MIN_D, Math.min(MAX_D, Math.round(availW)));
+      }
+      d = { w: state.devD, h: Math.max(380, Math.min(1250, Math.round(availH))) };
+    } else {
+      d = dims();
+    }
     var k = Math.min(1, availW / d.w, availH / d.h);
     k = Math.max(0.2, k);
     device.style.width = d.w + 'px';
@@ -3824,8 +3867,10 @@ if(document.readyState !== 'loading') init();
     outer.style.height = (d.h * k) + 'px';
     var lab = el('devSize');
     if (lab) lab.textContent = d.w + ' × ' + d.h;
+    var head = document.querySelector('.phone-head .t');
+    if (head) head.innerHTML = 'شاشة الموقع <b>' + d.w + ' × ' + d.h + '</b>';
     var r = el('devRatio');
-    if (r) r.textContent = state.devMode === 'desktop' ? 'ديسكتوب' : 'موبايل';
+    if (r) r.textContent = desk ? 'ديسكتوب' : 'موبايل';
   };
 
   /* ---------- شريط أدوات المعاينة ---------- */
@@ -3920,7 +3965,7 @@ if(document.readyState !== 'loading') init();
       if (Math.abs(dx) < 3) next = startW;
       if (state.devMode === 'desktop') {
         next = Math.max(MIN_D, Math.min(MAX_D, next));
-        if (next !== state.devD) { state.devD = next; fitDevice(); }
+        if (next !== state.devD) { state.devD = next; state.deskAuto = false; fitDevice(); }
       } else {
         next = Math.max(MIN_W, Math.min(MAX_W, next));
         if (next !== state.devW) { state.devW = next; fitDevice(); }
@@ -3933,6 +3978,7 @@ if(document.readyState !== 'loading') init();
       document.body.style.cursor = '';
       if (state.devMode === 'desktop') {
         localStorage.setItem(D_KEY, String(state.devD));
+        localStorage.setItem(A_KEY, state.deskAuto === false ? '0' : '1');
         toast('عرض الديسكتوب: ' + state.devD + ' بكسل');
       } else {
         localStorage.setItem(W_KEY, String(state.devW));
@@ -4642,7 +4688,7 @@ window.OPENURL_TAKEOVER = true;
     var b = document.createElement('button');
     b.className = 'mini';
     b.id = 'btnColors';
-    b.textContent = '🎨 ألوان';
+    b.textContent = 'ألوان';
     b.title = 'لوحة ألوان العنصر';
     var bar = document.getElementById('pvBar');
     if (bar) bar.appendChild(b);
