@@ -509,6 +509,9 @@ header .brand .cloud.off{border-color:#4a3a1f;color:#e0c48a;background:#241d10}
 .open-note{font-size:10.5px;color:#6f8093;line-height:1.8;margin-top:10px}
 .open-foot{padding:10px 18px 14px;border-top:1px solid var(--line);text-align:left}
 
+.undo-box{display:flex;gap:5px;margin-inline-start:auto}
+@media (max-width:900px){ .undo-box{margin-inline-start:0} }
+
 </style>
 </head>
 <body>
@@ -3314,6 +3317,8 @@ if(document.readyState !== 'loading') init();
     try { return origBuild(markTags(code)); } catch (e) { return origBuild(code); }
   };
 
+  window.__studioRange = elementRange;
+
   var previewEl = document.getElementById('preview');
 
   function attachPick() {
@@ -3353,6 +3358,7 @@ if(document.readyState !== 'loading') init();
     var a = idxToPos(code, r[0]), b = idxToPos(code, r[1]);
     cm.setSelection(a, b);
     cm.scrollIntoView({ line: a.line, ch: 0 }, 140);
+    try { cm.getInputField().blur(); } catch (e) {}
     cm.addLineClass(a.line, 'background', 'cm-flash');
     clearTimeout(flashTimer);
     flashTimer = setTimeout(function () { cm.removeLineClass(a.line, 'background', 'cm-flash'); }, 1400);
@@ -4286,6 +4292,155 @@ window.OPENURL_TAKEOVER = true;
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(init, 140); });
   else setTimeout(init, 140);
+})();
+
+</script>
+<script>
+/* ============ عمرو للمواقع — تعديل النص جوه المعاينة + استرجاع/تكرار ============ */
+(function () {
+  'use strict';
+
+  /* ---------- منع إعادة رسم المعاينة وقت الكتابة جواها ---------- */
+  var origRP = window.renderPreview;
+  window.renderPreview = function (now) {
+    if (window.__noPreview) return;
+    return origRP(now);
+  };
+
+  var editing = null, timer = null;
+
+  function stripAttrs(html) {
+    return String(html)
+      .replace(/\sdata-ost="\d+"/g, '')
+      .replace(/\scontenteditable="[^"]*"/g, '')
+      .replace(/\sdata-etmp="\d+"/g, '');
+  }
+
+  function range(code, off) {
+    if (window.__studioRange) return window.__studioRange(code, off);
+    return null;
+  }
+
+  function writeBack(node) {
+    var host = node.closest ? node.closest('[data-ost]') : null;
+    if (!host) return;
+    var off = parseInt(host.getAttribute('data-ost'), 10);
+    var code = cm.getValue();
+    var full = range(code, off);
+    if (!full) return;
+    var slice = code.slice(full[0], full[1]);
+    var openEnd = slice.indexOf('>') + 1;
+    if (openEnd <= 0) return;
+    if (slice.charAt(openEnd - 2) === '/') return;      /* وسم فاضي */
+    var closeStart = slice.lastIndexOf('</');
+    if (closeStart < openEnd) return;
+    var html = stripAttrs(host.innerHTML);
+    var from = full[0] + openEnd, to = full[0] + closeStart;
+    var a = cm.posFromIndex(from), b = cm.posFromIndex(to);
+    if (cm.getRange(a, b) === html) return;
+    window.__noPreview = true;
+    cm.replaceRange(html, a, b, 'pv-edit');
+    window.__noPreview = false;
+  }
+
+  function startEdit(node) {
+    if (editing === node) return;
+    stopEdit(true);
+    editing = node;
+    try {
+      node.setAttribute('contenteditable', 'true');
+      node.focus();
+    } catch (e) {}
+  }
+
+  function stopEdit(silent) {
+    if (!editing) return;
+    var n = editing;
+    editing = null;
+    clearTimeout(timer);
+    try {
+      writeBack(n);
+      n.removeAttribute('contenteditable');
+    } catch (e) {}
+    if (!silent) {
+      window.__noPreview = false;
+      origRP(true);
+    }
+  }
+
+  function bind() {
+    var fr = document.getElementById('preview');
+    var doc = null;
+    try { doc = fr.contentDocument; } catch (e) { return; }
+    if (!doc || !doc.documentElement || doc.__editBound) return;
+    doc.__editBound = true;
+
+    doc.addEventListener('click', function (e) {
+      if (state.mode !== 'edit') { if (editing) stopEdit(); return; }
+      var t = e.target;
+      if (!t || t.nodeType !== 1) return;
+      if (t.tagName === 'A') { e.preventDefault(); }
+      e.preventDefault();
+      e.stopPropagation();
+      if (editing && editing !== t && editing.contains(t)) return;
+      startEdit(t);
+    }, true);
+
+    doc.addEventListener('input', function () {
+      if (!editing) return;
+      clearTimeout(timer);
+      timer = setTimeout(function () { if (editing) writeBack(editing); }, 420);
+    }, true);
+
+    doc.addEventListener('blur', function () { stopEdit(); }, true);
+
+    doc.addEventListener('keydown', function (e) {
+      if (!editing) return;
+      if (e.key === 'Escape') { e.preventDefault(); stopEdit(); }
+    }, true);
+  }
+
+  document.getElementById('preview').addEventListener('load', function () { setTimeout(bind, 40); });
+  window.addEventListener('load', function () { setTimeout(bind, 250); });
+
+  /* ---------- وضع التعديل في السويتش ---------- */
+  function addMode() {
+    var seg = document.getElementById('segAct');
+    if (!seg || seg.querySelector('[data-act=edit]')) return;
+    var b = document.createElement('button');
+    b.setAttribute('data-act', 'edit');
+    b.textContent = 'تعديل النص';
+    seg.insertBefore(b, seg.children[1] || null);
+    b.addEventListener('click', function () {
+      state.mode = 'edit';
+      state.pick = false;
+      state.browse = false;
+      seg.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      try { document.getElementById('preview').contentDocument.documentElement.classList.remove('pick-on'); } catch (e) {}
+      toast('وضع التعديل: دوس على أي كلام في المعاينة واكتب على طول');
+    });
+    var others = seg.querySelectorAll('button:not([data-act=edit])');
+    others.forEach(function (x) {
+      x.addEventListener('click', function () { state.mode = x.getAttribute('data-act'); stopEdit(); });
+    });
+  }
+
+  /* ---------- استرجاع / تكرار ---------- */
+  function addUndo() {
+    var head = document.querySelector('.ed-head');
+    if (!head || document.getElementById('btnUndo')) return;
+    var box = document.createElement('div');
+    box.className = 'undo-box';
+    box.innerHTML = '<button class="mini" id="btnUndo" title="استرجاع (Ctrl+Z)">↶ استرجاع</button>'
+      + '<button class="mini" id="btnRedo" title="تكرار (Ctrl+Y)">↷ تكرار</button>';
+    head.appendChild(box);
+    document.getElementById('btnUndo').addEventListener('click', function () { cm.undo(); cm.focus(); });
+    document.getElementById('btnRedo').addEventListener('click', function () { cm.redo(); cm.focus(); });
+  }
+
+  function init() { addMode(); addUndo(); bind(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(init, 200); });
+  else setTimeout(init, 200);
 })();
 
 </script>
