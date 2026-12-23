@@ -512,6 +512,22 @@ header .brand .cloud.off{border-color:#4a3a1f;color:#e0c48a;background:#241d10}
 .undo-box{display:flex;gap:5px;margin-inline-start:auto}
 @media (max-width:900px){ .undo-box{margin-inline-start:0} }
 
+/* لوحة الألوان */
+#colorPanel{position:fixed;inset-inline-start:18px;bottom:18px;width:246px;z-index:88;display:none;
+  background:#0c141c;border:1px solid #24384c;border-radius:14px;box-shadow:0 24px 60px -24px #000;padding:12px 13px 13px}
+#colorPanel.show{display:block}
+.cp-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.cp-head b{font-size:12.5px}
+.cp-tag{font-size:10.5px;color:#8fa2b5;margin-bottom:10px;direction:rtl;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cp-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:12px;color:#cfdae6}
+.cp-row input[type=color]{width:64px;height:28px;border:1px solid #2b3d4f;border-radius:7px;background:#0b1219;padding:2px;cursor:pointer}
+.cp-sep{border-top:1px solid #1d2937;margin:10px 0 8px;padding-top:8px;font-size:11px;color:#8fa2b5}
+.cp-palette{display:flex;flex-wrap:wrap;gap:6px}
+.cp-sw{width:26px;height:26px;border-radius:7px;border:1px solid #ffffff22;cursor:pointer;position:relative;overflow:hidden;display:block}
+.cp-sw input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.cp-note{font-size:10px;color:#6f8093;margin-top:8px;line-height:1.7}
+@media (max-width:900px){#colorPanel{inset-inline:12px;bottom:64px;width:auto}}
+
 </style>
 </head>
 <body>
@@ -4441,6 +4457,201 @@ window.OPENURL_TAKEOVER = true;
   function init() { addMode(); addUndo(); bind(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(init, 200); });
   else setTimeout(init, 200);
+})();
+
+</script>
+<script>
+/* ============ عمرو للمواقع — لوحة الألوان للعنصر + ألوان الموقع ============ */
+(function () {
+  'use strict';
+
+  var cur = null;          /* { off, cls } */
+  var clsN = 1;
+
+  function hex(c) {
+    var m = /^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/.exec(c || '');
+    if (!m) return c && c.charAt(0) === '#' ? c : '#000000';
+    var h = function (n) { var s = Number(n).toString(16); return s.length === 1 ? '0' + s : s; };
+    return '#' + h(m[1]) + h(m[2]) + h(m[3]);
+  }
+
+  function cssSection(code) {
+    var i = code.search(/<style[^>]*>/i);
+    if (i < 0) return null;
+    var j = code.indexOf('</style>', i);
+    if (j < 0) return null;
+    return { open: i, bodyStart: code.indexOf('>', i) + 1, end: j };
+  }
+
+  function ensureStyle(code) {
+    var s = cssSection(code);
+    if (s) return { code: code, at: s.end };
+    var head = code.search(/<\/head>/i);
+    var block = '\n<style>\n</style>\n';
+    if (head > -1) {
+      var nc = code.slice(0, head) + block + code.slice(head);
+      return { code: nc, at: nc.indexOf('</style>', head) };
+    }
+    var body = code.search(/<body[^>]*>/i);
+    if (body > -1) {
+      var b2 = code.indexOf('>', body) + 1;
+      var nc2 = code.slice(0, b2) + block + code.slice(b2);
+      return { code: nc2, at: nc2.indexOf('</style>', b2) };
+    }
+    return { code: code + block, at: (code + block).indexOf('</style>') };
+  }
+
+  function addClass(code, off, cls) {
+    var full = window.__studioRange ? window.__studioRange(code, off) : null;
+    if (!full) return null;
+    var slice = code.slice(full[0], full[1]);
+    var openEnd = slice.indexOf('>') + 1;
+    if (openEnd <= 0) return null;
+    var open = slice.slice(0, openEnd);
+    if (open.indexOf(cls) > -1) return { code: code, open: open, full: full };
+    var out;
+    if (/\sclass\s*=\s*"[^"]*"/i.test(open)) out = open.replace(/\sclass\s*=\s*"([^"]*)"/i, function (m, v) { return ' class="' + (v ? v + ' ' : '') + cls + '"'; });
+    else out = open.replace(/^<([a-zA-Z][\w-]*)/, '<$1 class="' + cls + '"');
+    return { code: code.slice(0, full[0]) + out + code.slice(full[0] + openEnd), open: out, full: full };
+  }
+
+  function rule(cls) {
+    return '.' + cls + ' { color: %C%; background: %B%; }';
+  }
+
+  function applyColor(kind, value) {
+    if (!cur || !cm) return;
+    var code = cm.getValue();
+    var res = addClass(code, cur.off, cur.cls);
+    if (!res) { toast('مش عارف أوصل للعنصر ده في الكود'); return; }
+    code = res.code;
+    var tag = '<' + cur.cls;
+    var re = new RegExp('\\.' + cur.cls + '\\s*\\{[^}]*\\}', 'g');
+    if (re.test(code)) {
+      code = code.replace(re, function (m) {
+        var c = /\bcolor\s*:\s*([^;]+);/.exec(m);
+        var b = /\bbackground(?:-color)?\s*:\s*([^;]+);/.exec(m);
+        var cv = kind === 'color' ? value : (c ? c[1] : 'inherit');
+        var bv = kind === 'bg' ? value : (b ? b[1] : 'transparent');
+        return '.' + cur.cls + ' { color: ' + cv + '; background: ' + bv + '; }';
+      });
+    } else {
+      var st = ensureStyle(code);
+      code = st.code;
+      var at = code.indexOf('</style>', st.at - 10);
+      if (at < 0) at = st.at;
+      var line = '\n    .' + cur.cls + ' { color: ' + (kind === 'color' ? value : 'inherit') + '; background: ' + (kind === 'bg' ? value : 'transparent') + '; }';
+      code = code.slice(0, at) + line + code.slice(at);
+    }
+    cm.setValue(code);
+    renderPreview(true);
+  }
+
+  /* ---------- اللوحة ---------- */
+  function build() {
+    var stage = document.getElementById('stage');
+    if (!stage || document.getElementById('colorPanel')) return;
+    var p = document.createElement('div');
+    p.id = 'colorPanel';
+    p.innerHTML =
+      '<div class="cp-head"><b>ألوان العنصر</b><button class="mini" id="cpClose">✕</button></div>' +
+      '<div class="cp-tag" id="cpTag">دوس على أي عنصر في المعاينة</div>' +
+      '<div class="cp-row"><span>لون الكلام</span><input type="color" id="cpText" value="#ffffff"></div>' +
+      '<div class="cp-row"><span>لون الخلفية</span><input type="color" id="cpBg" value="#000000"></div>' +
+      '<div class="cp-sep">ألوان الموقع</div>' +
+      '<div class="cp-palette" id="cpPal"></div>' +
+      '<div class="cp-note" id="cpNote"></div>';
+    document.body.appendChild(p);
+
+    document.getElementById('cpClose').addEventListener('click', function () { p.classList.remove('show'); });
+    document.getElementById('cpText').addEventListener('input', function (e) { applyColor('color', e.target.value); });
+    document.getElementById('cpBg').addEventListener('input', function (e) { applyColor('bg', e.target.value); });
+  }
+
+  function showFor(elx) {
+    var p = document.getElementById('colorPanel');
+    if (!p) return;
+    p.classList.add('show');
+    var host = elx.closest ? elx.closest('[data-ost]') : null;
+    if (!host) { document.getElementById('cpTag').textContent = 'العنصر ده مش مكتوب في HTML'; return; }
+    var off = parseInt(host.getAttribute('data-ost'), 10);
+    if (!cur || cur.off !== off) {
+      cur = { off: off, cls: 'c' + (++clsN) };
+    }
+    var cs = host.ownerDocument.defaultView.getComputedStyle(host);
+    document.getElementById('cpTag').textContent = '<' + host.tagName.toLowerCase() + '> · ' + (host.textContent || '').trim().slice(0, 22);
+    document.getElementById('cpText').value = hex(cs.color);
+    document.getElementById('cpBg').value = hex(cs.backgroundColor);
+  }
+
+  function palette() {
+    var box = document.getElementById('cpPal');
+    if (!box) return;
+    var code = cm ? cm.getValue() : '';
+    var s = cssSection(code);
+    var body = s ? code.slice(s.bodyStart, s.end) : code;
+    var found = {};
+    (body.match(/#[0-9a-fA-F]{3,8}\b/g) || []).forEach(function (h) { found[h.toLowerCase()] = (found[h.toLowerCase()] || 0) + 1; });
+    var list = Object.keys(found).sort(function (a, b) { return found[b] - found[a]; }).slice(0, 12);
+    box.innerHTML = '';
+    if (!list.length) { document.getElementById('cpNote').textContent = 'مفيش ألوان hex في الـCSS.'; return; }
+    document.getElementById('cpNote').textContent = 'دوس على لون تغيّره في الموقع كله.';
+    list.forEach(function (h) {
+      var sw = document.createElement('label');
+      sw.className = 'cp-sw';
+      sw.style.background = h;
+      sw.title = h;
+      var inp = document.createElement('input');
+      inp.type = 'color';
+      inp.value = h.length === 4 ? '#' + h[1] + h[1] + h[2] + h[2] + h[3] + h[3] : h.slice(0, 7);
+      inp.addEventListener('input', function (e) {
+        var nv = e.target.value;
+        var code2 = cm.getValue();
+        var re = new RegExp(h.replace('#', '#'), 'gi');
+        code2 = code2.split(h).join(nv);
+        cm.setValue(code2);
+        renderPreview(true);
+      });
+      sw.appendChild(inp);
+      box.appendChild(sw);
+    });
+  }
+
+  function bind() {
+    var fr = document.getElementById('preview');
+    var doc = null;
+    try { doc = fr.contentDocument; } catch (e) { return; }
+    if (!doc || !doc.documentElement || doc.__cpBound) return;
+    doc.__cpBound = true;
+    doc.addEventListener('click', function (e) {
+      if (state.mode === 'browse' || state.browse) return;
+      var t = e.target;
+      if (!t || t.nodeType !== 1) return;
+      showFor(t);
+    }, true);
+  }
+
+  document.getElementById('preview').addEventListener('load', function () { setTimeout(function () { bind(); palette(); }, 60); });
+  window.addEventListener('load', function () { setTimeout(function () { build(); bind(); palette(); }, 260); });
+
+  var openBtn = null;
+  function init() {
+    build();
+    var b = document.createElement('button');
+    b.className = 'mini';
+    b.id = 'btnColors';
+    b.textContent = '🎨 ألوان';
+    b.title = 'لوحة ألوان العنصر';
+    var bar = document.getElementById('pvBar');
+    if (bar) bar.appendChild(b);
+    b.addEventListener('click', function () {
+      var p = document.getElementById('colorPanel');
+      p.classList.toggle('show');
+      if (p.classList.contains('show')) palette();
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(init, 240); });
+  else setTimeout(init, 240);
 })();
 
 </script>
