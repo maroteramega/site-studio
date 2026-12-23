@@ -558,6 +558,35 @@ body.desk #devGrip{inset-inline-end:-11px;height:78px}
 #btnColors::before{content:'';width:11px;height:11px;border-radius:3px;
   background:conic-gradient(#f43f5e,#f59e0b,#22c55e,#38bdf8,#a855f7,#f43f5e);display:block}
 
+/* ملاحظة الحفظ في نافذة مشاريعي */
+.keep-note{font-size:10.5px;line-height:1.85;color:#8fa2b5;background:#101a24;border:1px solid #24384c;border-radius:9px;
+  padding:8px 10px;margin-top:8px;max-width:520px}
+
+/* ===== حساب الإيميل ===== */
+.auth-btn{margin-inline-start:6px;font-size:9.5px;padding:2px 8px;border-radius:20px;vertical-align:middle}
+.auth-btn.on{border-color:#1f6b52;color:#8ff0cd;background:#0f2b23}
+.auth-modal{width:min(430px,100%)!important;display:block!important}
+.auth-head{padding:16px 18px 10px;border-bottom:1px solid var(--line)}
+.auth-head h3{margin:0 0 4px;font-size:16px}
+.auth-head span{font-size:11.5px;color:var(--muted);line-height:1.8;display:block}
+.auth-body{padding:14px 18px 16px}
+.auth-body label{display:block;font-size:12px;color:#cfdae6;margin-bottom:10px}
+.auth-body input{display:block;width:100%;margin-top:5px;background:#0b1219;border:1px solid #26374a;color:#e8eef5;
+  padding:9px 11px;border-radius:9px;font-size:13px;font-family:inherit;outline:none}
+.auth-body input:focus{border-color:#2ee6a8}
+.auth-note{font-size:10.5px;color:#8fa2b5;line-height:1.85;margin:2px 0 8px}
+.auth-msg{font-size:11.5px;line-height:1.8;min-height:16px;color:#8fa2b5}
+.auth-msg.ok{color:#8ff0cd}
+.auth-msg.bad{color:#ffb4c2}
+.auth-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+.auth-foot{display:flex;gap:7px;justify-content:space-between;margin-top:14px;border-top:1px solid #1d2937;padding-top:10px}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:11px 14px;border-radius:11px;
+  background:#fff;color:#1f2430;border:1px solid #dfe3ea;font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+.gbtn:hover{background:#f3f5f9}
+.gbtn:disabled{opacity:.6;cursor:default}
+.gico{width:20px;height:20px;border-radius:50%;background:conic-gradient(#ea4335 0 25%,#fbbc05 0 50%,#34a853 0 75%,#4285f4 0);
+  display:grid;place-items:center;color:#fff;font-size:11px;font-weight:800;text-shadow:0 1px 1px #0006}
+
 </style>
 </head>
 <body>
@@ -570,7 +599,7 @@ body.desk #devGrip{inset-inline-end:-11px;height:78px}
     </div>
     <div>
       <h1>عمرو للمواقع</h1>
-      <span id="projName">موقعي الأول</span><span class="cloud" id="cloudState">بيوصل…</span>
+      <span id="projName">موقعي الأول</span><span class="cloud" id="cloudState" title="الحفظ مربوط بالمتصفح ده، مش بحساب. لو مسحت بيانات المتصفح أو فتحت من جهاز تاني مش هتلاقي شغلك — نزّل ملف HTML واحتفظ بيه.">بيوصل…</span>
     </div>
   </div>
   <div class="spacer"></div>
@@ -648,7 +677,7 @@ body.desk #devGrip{inset-inline-end:-11px;height:78px}
     <div class="ed-body"><div id="code"></div></div>
     <div class="ed-foot">
       <span id="lineInfo">سطر ١ · عمود ١</span>
-      <span id="saveState" class="ok">بيتحفظ لوحده</span>
+      <span id="saveState" class="ok">بيتحفظ في المتصفح ده</span>
       <span style="margin-inline-start:auto">© ٢٠٢٦ عمرو محمد عبد الرحيم · 01067763081</span>
     </div>
   </section>
@@ -739,6 +768,7 @@ body.desk #devGrip{inset-inline-end:-11px;height:78px}
       <div>
         <h3>مشاريعي</h3>
         <span>كل شغلك بيتحفظ لوحده — افتح أي مشروع وكمّل من مكانه</span>
+        <div class="keep-note" id="keepNote">الحفظ مربوط بالمتصفح ده، مش بحساب. لو مسحت بيانات المتصفح أو فتحت من جهاز تاني مش هتلاقي شغلك — زرار «نزّل الملف» بيحفظلك نسخة على جهازك تفتحها في أي وقت.</div>
       </div>
       <div class="proj-actions">
         <button class="mini go" id="projNew">+ مشروع جديد</button>
@@ -4121,7 +4151,10 @@ if(document.readyState !== 'loading') init();
 
   var DOCS = 'https://firestore.googleapis.com/v1/projects/' + CFG.projectId + '/databases/(default)/documents';
   var AUTH = 'https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=' + CFG.apiKey;
-  var TKEY = 'amr_fb_token', UKEY = 'amr_fb_uid';
+  var UPD = 'https://identitytoolkit.googleapis.com/v1/accounts:update?key=' + CFG.apiKey;
+  var PWIN = 'https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + CFG.apiKey;
+  var OOB = 'https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=' + CFG.apiKey;
+  var TKEY = 'amr_fb_token', UKEY = 'amr_fb_uid', EKEY = 'amr_fb_email';
   var uid = null, token = null, online = false, pending = {};
 
   function status(text, ok) {
@@ -4147,14 +4180,14 @@ if(document.readyState !== 'loading') init();
   }
 
   function signIn() {
-    if (token && uid) { online = true; status('سحابي ✓', true); return Promise.resolve(); }
+    if (token && uid) { online = true; paintStatus(); return Promise.resolve(); }
     return fetch(AUTH, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ returnSecureToken: true }) })
       .then(function (r) { return r.json(); })
       .then(function (d) {
         if (d && d.idToken) {
           saveTok(d.idToken, Number(d.expiresIn || 3600), d.localId);
           online = true;
-          status('سحابي ✓', true);
+          paintStatus();
           return syncAll();
         }
         throw new Error((d && d.error && d.error.message) || 'auth');
@@ -4207,7 +4240,7 @@ if(document.readyState !== 'loading') init();
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
       body: JSON.stringify(toFields(p))
     }).then(function (r) {
-      if (r.status === 401 || r.status === 403) { token = null; online = false; status('محلي بس', false); }
+      if (r.status === 401 || r.status === 403) { token = null; online = false; paintStatus(); }
       return r.ok;
     }).catch(function () { return false; });
   }
@@ -4241,6 +4274,178 @@ if(document.readyState !== 'loading') init();
   };
   window.cloudOnline = function () { return online; };
 
+
+  /* ---------- حساب الإيميل: إنشاء/دخول/خروج/نسيت الباسورد ---------- */
+  function emailNow() { try { return localStorage.getItem(EKEY) || ''; } catch (e) { return ''; } }
+  function setEmail(v) { try { if (v) localStorage.setItem(EKEY, v); else localStorage.removeItem(EKEY); } catch (e) {} }
+
+  function paintStatus() {
+    if (!online) { status('محلي بس', false); return; }
+    status(emailNow() ? 'محفوظ على حسابك' : 'محفوظ على جهازك', true);
+    if (window.authPaint) { try { window.authPaint(emailNow()); } catch (e) {} }
+  }
+
+  function arErr(code) {
+    var m = {
+      'EMAIL_EXISTS': 'الإيميل ده متسجل قبل كده — جرّب تدخل بيه.',
+      'EMAIL_NOT_FOUND': 'مفيش حساب بالإيميل ده.',
+      'INVALID_PASSWORD': 'الباسورد غلط.',
+      'INVALID_EMAIL': 'الإيميل مش مكتوب صح.',
+      'WEAK_PASSWORD': 'الباسورد قصير — ٦ حروف على الأقل.',
+      'MISSING_PASSWORD': 'اكتب الباسورد.',
+      'OPERATION_NOT_ALLOWED': 'الدخول بالإيميل مش مفعّل في Firebase لسه (Authentication → Email/Password).',
+      'TOO_MANY_ATTEMPTS_TRY_LATER': 'محاولات كتير — استنى شوية وجرّب تاني.'
+    };
+    return m[code] || 'حصلت مشكلة، جرّب تاني.';
+  }
+
+  function post(url, body) {
+    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); });
+  }
+
+  function afterAuth(d, email) {
+    saveTok(d.idToken, Number(d.expiresIn || 3600), d.localId);
+    setEmail(email);
+    online = true;
+    paintStatus();
+    return syncAll().then(function () { window.cloudFlush && window.cloudFlush(); return { ok: true }; });
+  }
+
+  window.amrAuth = {
+    state: function () { return { email: emailNow(), online: online, uid: uid }; },
+    signUp: function (email, pw) {
+      email = (email || '').trim().toLowerCase();
+      if (!uid || !token) return signIn().then(function () { return window.amrAuth.signUp(email, pw); });
+      return post(UPD, { idToken: token, email: email, password: pw, returnSecureToken: true })
+        .then(function (r) {
+          if (r.ok && r.d && r.d.idToken) return afterAuth(r.d, email);
+          var code = (r.d && r.d.error && r.d.error.message) || '';
+          if (code === 'EMAIL_EXISTS') {
+            return post(PWIN, { email: email, password: pw, returnSecureToken: true }).then(function (r2) {
+              if (r2.ok && r2.d && r2.d.idToken) return afterAuth(r2.d, email);
+              return { ok: false, msg: 'الإيميل ده عليه حساب قبل كده، والباسورد مش مطابق. جرّب «نسيت الباسورد» أو استخدم إيميل تاني.' };
+            });
+          }
+          return { ok: false, msg: arErr(code) };
+        })
+        .catch(function () { return { ok: false, msg: 'مش قادر أوصل للسيرفر — اتأكد من النت.' }; });
+    },
+    signIn: function (email, pw) {
+      email = (email || '').trim().toLowerCase();
+      return post(PWIN, { email: email, password: pw, returnSecureToken: true })
+        .then(function (r) {
+          if (r.ok && r.d && r.d.idToken) return afterAuth(r.d, email);
+          return { ok: false, msg: arErr((r.d && r.d.error && r.d.error.message) || '') };
+        })
+        .catch(function () { return { ok: false, msg: 'مش قادر أوصل للسيرفر — اتأكد من النت.' }; });
+    },
+    reset: function (email) {
+      email = (email || '').trim().toLowerCase();
+      return post(OOB, { requestType: 'PASSWORD_RESET', email: email })
+        .then(function (r) { return r.ok ? { ok: true } : { ok: false, msg: arErr((r.d && r.d.error && r.d.error.message) || '') }; })
+        .catch(function () { return { ok: false, msg: 'مش قادر أوصل للسيرفر.' }; });
+    },
+    signOut: function () {
+      token = null; uid = null; online = false;
+      try { localStorage.removeItem(TKEY); localStorage.removeItem(UKEY); } catch (e) {}
+      setEmail('');
+      return signIn().then(function () { paintStatus(); if (window.authPaint) window.authPaint(''); });
+    }
+  };
+
+
+  /* ---------- دخول بجوجل ---------- */
+  var SDK = ['https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js',
+             'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js'];
+  var fbauth = null, fbready = null;
+
+  function loadSdk() {
+    if (fbready) return fbready;
+    fbready = new Promise(function (res, rej) {
+      var i = 0;
+      function next() {
+        if (i >= SDK.length) {
+          try {
+            if (!window.firebase.apps.length) window.firebase.initializeApp(CFG);
+            fbauth = window.firebase.auth();
+            return res(fbauth);
+          } catch (e) { return rej(e); }
+        }
+        var sc = document.createElement('script');
+        sc.src = SDK[i++]; sc.onload = next; sc.onerror = function () { rej(new Error('sdk')); };
+        document.head.appendChild(sc);
+      }
+      next();
+    });
+    return fbready;
+  }
+
+  function pushAll() {
+    if (!online || !token || !window.allProjectsForCloud) return Promise.resolve(0);
+    return window.allProjectsForCloud().then(function (list) {
+      return Promise.all(list.map(function (p) { return push(p); })).then(function () { return list.length; });
+    });
+  }
+
+  function adopt(u) {
+    return u.getIdToken().then(function (tk) {
+      saveTok(tk, 3600, u.uid);
+      setEmail(u.email || '');
+      online = true;
+      paintStatus();
+      return pull().then(merge).then(pushAll).then(function () {
+        window.cloudFlush && window.cloudFlush();
+        return { ok: true, email: u.email };
+      });
+    });
+  }
+
+  function gErr(code) {
+    var m = {
+      'auth/popup-blocked': 'المتصفح منع النافذة — اسمح للنوافذ المنبثقة وجرّب تاني.',
+      'auth/popup-closed-by-user': 'قفلت نافذة جوجل قبل ما تخلص.',
+      'auth/cancelled-popup-request': 'فيه نافذة مفتوحة بالفعل.',
+      'auth/unauthorized-domain': 'الدومين مش مضاف في Firebase → Authentication → Settings → Authorized domains.',
+      'auth/operation-not-allowed': 'دخول جوجل مش مفعّل في Firebase → Authentication → Sign-in method → Google.',
+      'auth/network-request-failed': 'النت وقع — جرّب تاني.',
+      'auth/operation-not-supported-in-this-environment': 'الدخول محتاج يفتح من اللينك (https) مش من ملف على الجهاز.',
+      'auth/unauthorized-domain-2': ''
+    };
+    return m[code] || ('مش قادر أدخل بجوجل (' + (code || 'خطأ') + ').');
+  }
+
+  window.amrGoogle = {
+    state: function () { return { email: emailNow(), online: online }; },
+    signIn: function () {
+      return loadSdk().then(function (auth) {
+        var provider = new window.firebase.auth.GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
+        var cur = auth.currentUser;
+        var p = (cur && cur.isAnonymous) ? cur.linkWithPopup(provider) : auth.signInWithPopup(provider);
+        return p.then(function (res) { return adopt(res.user); })
+          .catch(function (e) {
+            var c = (e && e.code) || '';
+            if (c === 'auth/credential-already-in-use' || c === 'auth/email-already-in-use') {
+              return auth.signInWithPopup(provider).then(function (res) { return adopt(res.user); })
+                .catch(function (e2) { return { ok: false, msg: gErr((e2 && e2.code) || '') }; });
+            }
+            return { ok: false, msg: gErr(c) };
+          });
+      }).catch(function () { return { ok: false, msg: 'مش قادر أحمّل مكتبة الدخول — اتأكد من النت وجرّب تاني.' }; });
+    },
+    signOut: function () {
+      var done = function () {
+        token = null; uid = null; online = false;
+        try { localStorage.removeItem(TKEY); localStorage.removeItem(UKEY); } catch (e) {}
+        setEmail('');
+        return signIn().then(function () { paintStatus(); });
+      };
+      if (fbauth) return fbauth.signOut().then(done).catch(done);
+      return done();
+    }
+  };
+
   function init() {
     loadTok();
     status('بيوصل…', false);
@@ -4250,6 +4455,109 @@ if(document.readyState !== 'loading') init();
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(init, 900); });
   else setTimeout(init, 900);
+})();
+
+</script>
+<script>
+/* ============ عمرو للمواقع — دخول بجوجل (حساب واحد) ============ */
+(function () {
+  'use strict';
+  function el(id) { return document.getElementById(id); }
+
+  function build() {
+    if (el('btnAuth')) return;
+    var badge = el('cloudState');
+    if (!badge || !badge.parentNode) return;
+
+    var b = document.createElement('button');
+    b.className = 'mini auth-btn';
+    b.id = 'btnAuth';
+    b.textContent = 'دخول بجوجل';
+    b.title = 'سجّل بحساب جوجل عشان شغلك يتحفظ على حسابك ويفتح من أي جهاز';
+    badge.parentNode.appendChild(b);
+    b.addEventListener('click', open);
+
+    var ov = document.createElement('div');
+    ov.className = 'overlay';
+    ov.id = 'authOverlay';
+    ov.innerHTML =
+      '<div class="modal auth-modal">' +
+        '<div class="auth-head"><h3 id="authTitle">حفظ على حسابك</h3>' +
+          '<span>دلوقتي شغلك محفوظ على المتصفح ده بس. سجّل بحساب جوجل، وشغلك اللي عملته هيتنقل معاك ويتحفظ على حسابك — وتلاقيه لو فتحت من أي جهاز.</span></div>' +
+        '<div class="auth-body">' +
+          '<button class="gbtn" id="authGoogle"><span class="gico">G</span> دخول بحساب جوجل</button>' +
+          '<div class="auth-msg" id="authMsg"></div>' +
+          '<div class="auth-note">بنسجّل دخولك عند جوجل مباشرة، ومش بنشوف باسوردك. لو حابب تخرج، من نفس النافذة.</div>' +
+          '<div class="auth-foot"><button class="mini" id="authClose">قفل</button>' +
+          '<button class="mini" id="authOut" style="display:none">خروج من الحساب</button></div>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(ov);
+
+    ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
+    el('authClose').addEventListener('click', close);
+    el('authGoogle').addEventListener('click', doGoogle);
+    el('authOut').addEventListener('click', function () {
+      if (!window.amrGoogle) return;
+      msg('لحظة…');
+      window.amrGoogle.signOut().then(function () {
+        msg('خرجت من الحساب. الحفظ رجع على المتصفح ده.', 'ok');
+        paint('');
+        setTimeout(close, 1100);
+      });
+    });
+  }
+
+  function msg(t, kind) {
+    var m = el('authMsg');
+    if (!m) return;
+    m.textContent = t || '';
+    m.className = 'auth-msg' + (kind ? ' ' + kind : '');
+  }
+
+  function doGoogle() {
+    if (!window.amrGoogle) { msg('الحفظ السحابي مش شغال دلوقتي — حدّث الصفحة وجرّب.', 'bad'); return; }
+    var btn = el('authGoogle');
+    btn.disabled = true;
+    msg('بفتح نافذة جوجل…');
+    window.amrGoogle.signIn().then(function (r) {
+      btn.disabled = false;
+      if (r && r.ok) {
+        msg('تم ✓ شغلك بقى محفوظ على حسابك (' + (r.email || '') + ').', 'ok');
+        paint(r.email || '');
+        setTimeout(close, 1400);
+      } else {
+        msg((r && r.msg) || 'حصلت مشكلة، جرّب تاني.', 'bad');
+      }
+    });
+  }
+
+  function open() {
+    var ov = el('authOverlay');
+    if (!ov) return;
+    ov.classList.add('show');
+    var st = (window.amrGoogle && window.amrGoogle.state) ? window.amrGoogle.state() : { email: '' };
+    var signed = !!(st && st.email);
+    el('authTitle').textContent = signed ? 'حسابك' : 'حفظ على حسابك';
+    el('authGoogle').style.display = signed ? 'none' : '';
+    el('authOut').style.display = signed ? '' : 'none';
+    msg(signed ? ('مسجّل بـ ' + st.email + ' — شغلك بيتحفظ على حسابك.') : '', signed ? 'ok' : '');
+  }
+  function close() { var ov = el('authOverlay'); if (ov) ov.classList.remove('show'); }
+
+  window.authPaint = function (email) {
+    var b = el('btnAuth');
+    if (b) { b.textContent = email ? 'حسابي' : 'دخول بجوجل'; b.classList.toggle('on', !!email); }
+    var note = el('keepNote');
+    if (note) {
+      note.innerHTML = email
+        ? 'شغلك محفوظ على حسابك (' + email + ') — هتلاقيه لو فتحت من أي جهاز بعد ما تدخل بجوجل. و«نزّل الملف» فاضل شبكة أمان على جهازك.'
+        : 'الحفظ مربوط بالمتصفح ده، مش بحساب. سجّل بجوجل فوق عشان شغلك يتحفظ على حسابك ويفتح من أي جهاز — و«نزّل الملف» بيحفظلك نسخة على جهازك.';
+    }
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(build, 1100); });
+  else setTimeout(build, 1100);
 })();
 
 </script>
@@ -4947,7 +5255,7 @@ window.OPENURL_TAKEOVER = true;
       var lab = document.getElementById('projName');
       if (lab) lab.textContent = cur.name;
       var st = document.getElementById('saveState');
-      if (st) { st.textContent = 'اتحفظ في مشاريعك'; st.className = 'ok'; }
+      if (st) { st.textContent = 'اتحفظ · المتصفح ده'; st.className = 'ok'; }
     });
   }
 
@@ -5028,6 +5336,8 @@ window.OPENURL_TAKEOVER = true;
 
   function openProj() { renderList(); document.getElementById('projOverlay').classList.add('show'); }
   function closeProj() { document.getElementById('projOverlay').classList.remove('show'); }
+
+  window.allProjectsForCloud = function () { return allProjects(); };
 
   window.cloudMerge = function (remote) {
     return allProjects().then(function (local) {
