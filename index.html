@@ -667,7 +667,7 @@ body.desk #devGrip{inset-inline-end:-11px;height:78px}
           <div class="notch"></div>
           <div class="statusbar" id="statusbar"><span>٩:٤١</span><span>▮▮▮ ⌁</span></div>
           <div class="screen">
-            <iframe id="preview" title="معاينة الموقع"></iframe>
+            <iframe id="preview" title="معاينة الموقع" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals"></iframe>
           </div>
         </div>
       </div>
@@ -1208,7 +1208,7 @@ const RECIPES = [
   w:'جوه <body> في المكان اللي عايز الفيديو يظهر فيه.',
   h:'<video class="vid" controls poster="https://picsum.photos/600/340">\n  <source src="https://www.w3schools.com/html/mov_bbb.mp4" type="video/mp4">\n</video>',
   c:'.vid {\n  width: 100%;\n  border-radius: 14px;\n  background: #000;\n}',
-  n:['<video> بيشغل فيديو جوه الصفحة','controls بتظهر أزرار التشغيل والصوت','poster صورة بتظهر قبل ما الفيديو يشتغل','<source> هو مكان ال��يديو نفسه','لفيديو يوتيوب استخدم <iframe> بدل <video>']
+  n:['<video> بيشغل فيديو جوه الصفحة','controls بتظهر أزرار التشغيل والصوت','poster صورة بتظهر قبل ما الفيديو يشتغل','<source> هو مكان الفيديو نفسه','لفيديو يوتيوب استخدم <iframe> بدل <video>']
 },
 {
   t:'فورم تواصل', k:'فورم form تواصل input اسم رسالة ارسال',
