@@ -3763,19 +3763,24 @@ if(document.readyState !== 'loading') init();
 (function () {
   'use strict';
 
-  var W_KEY = 'amr_dev_w', M_KEY = 'amr_dev_mode';
+  var W_KEY = 'amr_dev_w', M_KEY = 'amr_dev_mode', D_KEY = 'amr_desk_w';
   var MIN_W = 300, MAX_W = 520;
+  var MIN_D = 900, MAX_D = 1600;
   var RATIO = 844 / 390;
 
   if (!state.devW) {
     var saved = parseInt(localStorage.getItem(W_KEY) || '0', 10);
     state.devW = (saved >= MIN_W && saved <= MAX_W) ? saved : 390;
   }
+  if (!state.devD) {
+    var sd = parseInt(localStorage.getItem(D_KEY) || '0', 10);
+    state.devD = (sd >= MIN_D && sd <= MAX_D) ? sd : 1366;
+  }
   if (!state.devMode) state.devMode = localStorage.getItem(M_KEY) || 'mobile';
   if (state.browse === undefined) state.browse = false;
 
   function dims() {
-    if (state.devMode === 'desktop') return { w: 1366, h: 820 };
+    if (state.devMode === 'desktop') return { w: state.devD, h: Math.round(state.devD * 0.6) };
     return { w: state.devW, h: Math.round(state.devW * RATIO) };
   }
 
@@ -3876,10 +3881,9 @@ if(document.readyState !== 'loading') init();
     var dragging = false, startX = 0, startW = 0;
 
     function down(e) {
-      if (state.devMode !== 'mobile') { toast('السحب في وضع الموبايل — دوس «موبايل» الأول'); return; }
       dragging = true;
       startX = (e.touches ? e.touches[0].clientX : e.clientX);
-      startW = state.devW;
+      startW = state.devMode === 'desktop' ? state.devD : state.devW;
       document.body.style.cursor = 'ew-resize';
       e.preventDefault();
     }
@@ -3890,10 +3894,12 @@ if(document.readyState !== 'loading') init();
       /* الاتجاه: الإطار في نص الشاشة، السحب لبره يكبّر */
       var next = Math.round(startW + dx * (document.dir === 'rtl' ? -1 : 1));
       if (Math.abs(dx) < 3) next = startW;
-      next = Math.max(MIN_W, Math.min(MAX_W, next));
-      if (next !== state.devW) {
-        state.devW = next;
-        fitDevice();
+      if (state.devMode === 'desktop') {
+        next = Math.max(MIN_D, Math.min(MAX_D, next));
+        if (next !== state.devD) { state.devD = next; fitDevice(); }
+      } else {
+        next = Math.max(MIN_W, Math.min(MAX_W, next));
+        if (next !== state.devW) { state.devW = next; fitDevice(); }
       }
       e.preventDefault();
     }
@@ -3901,8 +3907,13 @@ if(document.readyState !== 'loading') init();
       if (!dragging) return;
       dragging = false;
       document.body.style.cursor = '';
-      localStorage.setItem(W_KEY, String(state.devW));
-      toast('عرض الشاشة: ' + state.devW + ' بكسل');
+      if (state.devMode === 'desktop') {
+        localStorage.setItem(D_KEY, String(state.devD));
+        toast('عرض الديسكتوب: ' + state.devD + ' بكسل');
+      } else {
+        localStorage.setItem(W_KEY, String(state.devW));
+        toast('عرض الشاشة: ' + state.devW + ' بكسل');
+      }
     }
 
     g.addEventListener('mousedown', down);
