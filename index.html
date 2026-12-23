@@ -3541,9 +3541,29 @@ if(document.readyState !== 'loading') init();
     function (u) { return 'https://corsproxy.io/?url=' + encodeURIComponent(u); }
   ];
 
+  function fetchT(url, ms) {
+    return new Promise(function (res, rej) {
+      var done = false;
+      var ctl = window.AbortController ? new AbortController() : null;
+      var timer = setTimeout(function () {
+        if (done) return;
+        done = true;
+        try { if (ctl) ctl.abort(); } catch (e) {}
+        rej(new Error('timeout'));
+      }, ms);
+      fetch(url, { cache: 'no-store', redirect: 'follow', signal: ctl ? ctl.signal : undefined }).then(function (r) {
+        if (done) return;
+        done = true; clearTimeout(timer); res(r);
+      }).catch(function (e) {
+        if (done) return;
+        done = true; clearTimeout(timer); rej(e);
+      });
+    });
+  }
+
   function load(u, i) {
     var target = (i === undefined || i < 0) ? u : PROXIES[i](u);
-    return fetch(target, { cache: 'no-store', redirect: 'follow' }).then(function (r) {
+    return fetchT(target, 11000).then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.text();
     }).then(function (t) {
