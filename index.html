@@ -413,6 +413,50 @@ li.CodeMirror-hint-active{background:#16283a;color:#fff}
 header .brand #projName{color:#2ee6a8;font-weight:600}
 
 </style>
+<style>
+/* ============ عمرو للمواقع — المسار (كورسات) + ملف المحاضرة للطباعة ============ */
+
+.courses{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.course{position:relative;display:flex;align-items:center;gap:8px;padding:8px 10px 11px;border-radius:11px;
+  background:#0f1720;border:1px solid #1e2a37;cursor:pointer;text-align:start;font-family:inherit;color:inherit;transition:.15s;width:100%}
+.course:hover{background:#131e28;border-color:#2b3d4f}
+.course.on{border-color:#2ee6a8aa;background:#0f1f1a}
+.course.fin{border-color:#1f6b52}
+.course .ci{font-size:15px;line-height:1}
+.course .ct{flex:1;min-width:0}
+.course .ct b{display:block;font-size:12.5px}
+.course .ct i{font-style:normal;font-size:10.5px;color:#7d8fa2;display:block;margin-top:2px}
+.course .cn{font-size:10.5px;color:#8fa2b5;font-variant-numeric:tabular-nums}
+.course .cbar{position:absolute;left:10px;right:10px;bottom:5px;height:3px;border-radius:2px;background:#1a2634;overflow:hidden}
+.course .cbar i{display:block;height:100%;border-radius:2px;transition:width .3s}
+.step.proj .badge{font-size:9.5px;background:#12352a;color:#8ff0cd;border:1px solid #1f6b52;border-radius:6px;padding:1px 6px;margin-inline-start:auto}
+
+/* ملف المحاضرة للطباعة */
+#printSheet{display:none}
+@media print{
+  @page{margin:14mm}
+  html,body{background:#0d1218 !important;color:#ffffff !important;
+    -webkit-print-color-adjust:exact !important;print-color-adjust:exact !important}
+  body.printing > *:not(#printSheet){display:none !important}
+  body.printing #printSheet{display:block !important;background:#0d1218;color:#fff;
+    font-family:"Segoe UI",Tahoma,Arial,sans-serif;direction:rtl;text-align:right;padding:0}
+  #printSheet .ps-head{display:flex;justify-content:space-between;align-items:center;
+    border-bottom:1px solid #2a3a4a;padding-bottom:8px;margin-bottom:14px;font-size:11pt;color:#9fb3c6}
+  #printSheet .ps-brand{color:#2ee6a8;font-weight:700}
+  #printSheet h1{font-size:20pt;margin:0 0 6px;color:#fff}
+  #printSheet .ps-goal{color:#9fb3c6;font-size:11pt;margin:0 0 16px;line-height:1.9}
+  #printSheet h2{font-size:12.5pt;color:#2ee6a8;margin:18px 0 6px}
+  #printSheet p{font-size:11.5pt;line-height:2;margin:0 0 10px;color:#e6eef6}
+  #printSheet pre{background:#111a24;border:1px solid #24384c;border-radius:8px;padding:10px 12px;
+    font-family:Consolas,monospace;font-size:10pt;line-height:1.7;color:#c9d6e4;direction:ltr;text-align:left;
+    white-space:pre-wrap;word-break:break-word}
+  #printSheet .ps-task{background:#0f2b23;border:1px solid #1f6b52;border-radius:8px;padding:10px 12px;
+    font-size:11.5pt;line-height:2;color:#d8fff0}
+  #printSheet .ps-foot{margin-top:22px;border-top:1px solid #2a3a4a;padding-top:8px;
+    font-size:10pt;color:#8fa2b5;text-align:center}
+}
+
+</style>
 </head>
 <body>
 <header>
@@ -436,6 +480,10 @@ header .brand #projName{color:#2ee6a8;font-weight:600}
     <button class="btn ghost" id="btnProjects" title="مشاريعي المحفوظة">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
       مشاريعي
+    </button>
+    <button class="btn ghost" id="btnSites" title="كل المواقع اللي عملتها — افتحها وعدّل فيها">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c3 3.5 3 14.5 0 18"/></svg>
+      مواقعي
     </button>
     <button class="btn ghost" id="btnTemplates" title="قوالب مواقع جاهزة">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
@@ -601,9 +649,25 @@ header .brand #projName{color:#2ee6a8;font-weight:600}
   </div>
 </div>
 
+<div class="overlay" id="sitesOverlay">
+  <div class="modal tpl-modal">
+    <div class="tpl-head">
+      <div class="tpl-title">
+        <h3>مواقعي <span id="siteCount" style="font-size:11.5px;color:#7d8fa2"></span></h3>
+        <span>كل موقع عملته — دوس عليه يتحمّل في المحرر وتعدّل أي حرف وأي لون</span>
+      </div>
+      <input id="siteSearch" placeholder="دوّر: كافيه، عيادة، صيدلية، يوبي…" autocomplete="off">
+    </div>
+    <div class="tpl-cats" id="siteCats"></div>
+    <div class="tpl-grid" id="siteList"></div>
+    <div class="tpl-foot"><button class="mini" id="sitesClose">قفل</button></div>
+  </div>
+</div>
+
 <div class="mbar" id="mbar">
   <button id="mSteps"><span>☰</span> الدروس</button>
   <button id="mRecipes"><span>🔍</span> وصفات</button>
+  <button id="mSites"><span>🌐</span> مواقعي</button>
   <button id="mTemplates"><span>▦</span> قوالب</button>
   <button id="mDown"><span>⬇</span> نزّل</button>
   <button id="mShow" class="go"><span>▢</span> اعرض</button>
@@ -2839,7 +2903,7 @@ function renderSteps(){
   const list = currentList();
   el('stepsList').innerHTML = list.map((l, i) => {
     const d = state.done.indexOf(l.id) > -1;
-    const idx = LESSONS.indexOf(l);
+    const idx = i;
     return '<div class="step' + (idx === state.lesson ? ' active' : '') + (d ? ' done' : '') + '" data-i="' + idx + '">' +
       '<div class="num">' + (d ? '✓' : (i + 1)) + '</div><div class="t">' + esc(l.t) + '</div></div>';
   }).join('');
@@ -2853,7 +2917,8 @@ function renderSteps(){
   updateProgress();
 }
 function renderCard(){
-  const l = LESSONS[state.lesson];
+  const list = currentList();
+  const l = list[state.lesson] || list[0];
   if(!l) return;
   const d = state.done.indexOf(l.id) > -1;
   el('stepCard').innerHTML =
@@ -2863,7 +2928,8 @@ function renderCard(){
     (state.explain ? '<div class="blk"><div class="lbl">الشرح</div><p>' + rich(l.explain) + '</p></div>' : '') +
     '<div class="blk"><button class="mini" id="btnEx">' + (d ? 'شوف مثال' : 'محتاج مساعدة؟ شوف مثال') + '</button>' +
       '<div class="ex" id="exBox" style="display:none"><pre dir="ltr">' + esc(l.ex) + '</pre><button class="mini copy" id="btnExCopy">انسخ المثال</button></div></div>' +
-    '<div class="blk"><span class="status' + (d ? ' ok' : '') + '">' + (d ? '✓ الدرس خلص' : 'لسه مخلصتوش') + '</span></div>' +
+    '<div class="blk" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="status' + (d ? ' ok' : '') + '">' + (d ? '✓ الدرس خلص' : 'لسه مخلصتوش') + '</span>' +
+      (window.PDF_ON ? '<button class="mini" id="btnPdf" style="margin-inline-start:auto" title="نزّل المحاضرة PDF">⬇ نزّل PDF</button>' : '') + '</div>' +
     '<div class="blk" style="margin-top:16px;padding-top:14px;border-top:1px solid #1d2937;display:flex;gap:8px">' +
       '<button class="mini" id="btnPrev">← اللي قبله</button>' +
       '<button class="mini go" id="btnNext">اللي بعده →</button></div>';
@@ -2874,25 +2940,39 @@ function renderCard(){
   el('btnExCopy').addEventListener('click', () => {
     navigator.clipboard.writeText(l.ex).then(() => toast('المثال اتنسخ'), () => toast('مش عارف أنسخ، خده بإيدك'));
   });
+  const bp = el('btnPdf');
+  if(bp) bp.addEventListener('click', () => { if(window.printLesson) window.printLesson(l); });
   el('btnPrev').addEventListener('click', () => { moveLesson(-1); });
   el('btnNext').addEventListener('click', () => nextLesson());
 }
 function moveLesson(delta){
   const list = currentList();
-  const i = list.findIndex(l => LESSONS.indexOf(l) === state.lesson);
-  const n = list[i + delta];
-  if(n){ state.lesson = LESSONS.indexOf(n); renderSteps(); save(); }
+  const n = list[state.lesson + delta];
+  if(n){ state.lesson += delta; renderSteps(); save(); }
 }
 function nextLesson(){
   const list = currentList();
-  const i = list.findIndex(l => LESSONS.indexOf(l) === state.lesson);
-  if(i < list.length - 1){ state.lesson = LESSONS.indexOf(list[i + 1]); renderSteps(); save(); }
+  if(state.lesson < list.length - 1){ state.lesson++; renderSteps(); save(); }
   else {
+    const cs = window.COURSES || [];
+    if(cs.length){
+      const i = cs.findIndex(c => c.id === state.course);
+      if(i > -1 && i < cs.length - 1){
+        state.course = cs[i + 1].id;
+        state.lesson = 0;
+        renderLevels(); renderSteps(); save();
+        toast('خلصت كورس «' + cs[i].t + '» ✓ — بدأنا «' + cs[i + 1].t + '»');
+        return;
+      }
+      toast('خلصت المسار كله ✓ — ابدأ اعمل موقعك بنفسك');
+      return;
+    }
     const lv = LEVELS.findIndex(x => x.id === state.level);
-    if(lv < LEVELS.length - 1){
+    if(lv > -1 && lv < LEVELS.length - 1){
       state.level = LEVELS[lv + 1].id;
-      state.lesson = LESSONS.findIndex(l => l.lvl === state.level);
+      state.lesson = 0;
       renderLevels(); renderSteps(); save();
+      toast('خلصت «' + LEVELS[lv].t + '» ✓ — بدأنا «' + LEVELS[lv + 1].t + '»');
     } else toast('خلصت المنهج كله ✓ — ابدأ اعمل موقعك بنفسك');
   }
 }
@@ -3376,6 +3456,209 @@ if(document.readyState !== 'loading') init();
 
 </script>
 <script>
+
+</script>
+<script>
+
+</script>
+<script>
+/* ============ عمرو للمواقع — قسم «مواقعي»: قوالبه ومواقعه الحقيقية ============ */
+(function () {
+  'use strict';
+
+  var T = 'https://maroteramega.github.io/templates/';
+
+  function tpl(id, name, cat, tag) {
+    return { id: id, name: name, cat: cat || 'قوالب', url: T + id + '/', tag: tag || '', kind: 'same' };
+  }
+
+  window.MY_SITES = [
+    /* ---- القوالب (٣٧) ---- */
+    tpl('cafe', 'كافيه — قهوة وحكاية', 'قوالب', 'كافيه'),
+    tpl('gym', 'جيم', 'قوالب', 'رياضة'),
+    tpl('pharmacy', 'صيدلية', 'قوالب', 'طبي'),
+    tpl('pharmacy-3d', 'صيدلية 3D', 'قوالب', '3D'),
+    tpl('dental-clinic', 'عيادة أسنان', 'قوالب', 'طبي'),
+    tpl('specialist-clinic', 'عيادة تخصصية', 'قوالب', 'طبي'),
+    tpl('vet-clinic', 'عيادة بيطرية', 'قوالب', 'طبي'),
+    tpl('beauty-salon', 'صالون تجميل', 'قوالب', 'تجميل'),
+    tpl('gold-jewelry', 'ذهب ومجوهرات', 'قوالب', 'محل'),
+    tpl('flowers-gifts', 'ورد وهدايا', 'قوالب', 'محل'),
+    tpl('clothing-3d', 'ملابس 3D', 'قوالب', '3D'),
+    tpl('sneakers-3d-a', 'سنيكرز 3D — أ', 'قوالب', '3D'),
+    tpl('sneakers-3d-b', 'سنيكرز 3D — ب', 'قوالب', '3D'),
+    tpl('sneakers-3d-c', 'سنيكرز 3D — ج', 'قوالب', '3D'),
+    tpl('furniture-3d', 'أثاث 3D', 'قوالب', '3D'),
+    tpl('market-3d', 'سوبر ماركت 3D', 'قوالب', '3D'),
+    tpl('sweets-3d', 'حلويات 3D', 'قوالب', '3D'),
+    tpl('garment-factory-3d', 'مصنع ملابس 3D', 'قوالب', '3D'),
+    tpl('koshari', 'كشري', 'قوالب', 'أكل'),
+    tpl('foul-falafel', 'فول وفلافل', 'قوالب', 'أكل'),
+    tpl('kebdet-arena', 'كبدة أرينا', 'قوالب', 'أكل'),
+    tpl('kebdet-editorial', 'كبدة — ستايل تحريري', 'قوالب', 'أكل'),
+    tpl('real-estate-office', 'مكتب عقارات', 'قوالب', 'عقارات'),
+    tpl('law-accounting-office', 'مكتب محاماة ومحاسبة', 'قوالب', 'مكتب'),
+    tpl('engineering-consultancy', 'استشارات هندسية', 'قوالب', 'مكتب'),
+    tpl('contracting-finishing', 'مقاولات وتشطيبات', 'قوالب', 'خدمات'),
+    tpl('ac-repair', 'تصليح تكييفات', 'قوالب', 'خدمات'),
+    tpl('car-detailing', 'تلميع سيارات', 'قوالب', 'خدمات'),
+    tpl('moving-shipping', 'نقل وشحن', 'قوالب', 'خدمات'),
+    tpl('wedding-hall', 'قاعة أفراح', 'قوالب', 'مناسبات'),
+    tpl('nursery-learning-center', 'حضانة ومركز تعليم', 'قوالب', 'تعليم'),
+    tpl('arabic-teacher', 'مدرس عربي', 'قوالب', 'تعليم'),
+    tpl('english-teacher', 'مدرس إنجليزي', 'قوالب', 'تعليم'),
+    tpl('math-teacher', 'مدرس رياضيات', 'قوالب', 'تعليم'),
+    tpl('science-teacher', 'مدرس علوم', 'قوالب', 'تعليم'),
+    tpl('teacher-3d', 'مدرس 3D', 'قوالب', '3D'),
+
+    /* ---- مواقع شغالة على نفس الدومين ---- */
+    { id: 'amr-sites', name: 'بيت المواقع (the home)', cat: 'مواقعي', tag: 'هب', url: 'https://maroteramega.github.io/amr-sites/', kind: 'same' },
+    { id: 'nawaa', name: 'نواة — معمل Science', cat: 'مواقعي', tag: 'تعليم', url: 'https://maroteramega.github.io/nawaa/', kind: 'same' },
+    { id: 'story-cin', name: 'STORY — Denim', cat: 'مواقعي', tag: 'براند', url: 'https://maroteramega.github.io/story-cin-m4v9zp/', kind: 'same' },
+    { id: 'pharmacy-nour', name: 'صيدلية النور', cat: 'مواقعي', tag: 'طبي', url: 'https://maroteramega.github.io/pharmacy-nour/', kind: 'same' },
+    { id: 'abuhamza', name: 'أبو حمزة', cat: 'مواقعي', tag: 'مطعم', url: 'https://maroteramega.github.io/abuhamza/', kind: 'same' },
+    { id: 'majnoon', name: 'مجنون', cat: 'مواقعي', tag: 'براند', url: 'https://maroteramega.github.io/majnoon/', kind: 'same' },
+    { id: 'mister-amr', name: 'مستر عمرو', cat: 'مواقعي', tag: 'تعليم', url: 'https://maroteramega.github.io/mister-amr/', kind: 'same' },
+    { id: 'taqyeemat', name: 'التقييمات', cat: 'مواقعي', tag: 'أداة', url: 'https://maroteramega.github.io/taqyeemat/', kind: 'same' },
+    { id: 'aura', name: 'أورا ريزورت', cat: 'مواقعي', tag: 'فندق', url: 'https://maroteramega.github.io/aura-resort/', kind: 'same' },
+    { id: 'valantino', name: 'فالنطينو', cat: 'مواقعي', tag: 'محل', url: 'https://maroteramega.github.io/valantino/', kind: 'same' },
+    { id: 'ostoura', name: 'أسطورة — باربر', cat: 'مواقعي', tag: 'حلاقة', url: 'https://maroteramega.github.io/ostoura-barber/', kind: 'same' },
+    { id: 'volt', name: 'فولت — إلكترونيات', cat: 'مواقعي', tag: 'محل', url: 'https://maroteramega.github.io/volt-electronics/', kind: 'same' },
+    { id: 'rahhala', name: 'رحّالة — سفر', cat: 'مواقعي', tag: 'سفر', url: 'https://maroteramega.github.io/rahhala-travel/', kind: 'same' },
+    { id: 'bakery', name: 'مخبز أبو زيد', cat: 'مواقعي', tag: 'أكل', url: 'https://maroteramega.github.io/abou-zeid-bakery/', kind: 'same' },
+    { id: 'beit-anaqa', name: 'بيت الأناقة', cat: 'مواقعي', tag: 'محل', url: 'https://maroteramega.github.io/beit-anaqa/', kind: 'same' },
+    { id: 'wibtik', name: 'ويب تك', cat: 'مواقعي', tag: 'شركة', url: 'https://maroteramega.github.io/wibtik-chic/', kind: 'same' },
+    { id: 'yobe-shop', name: 'يوبي — المتجر', cat: 'عملاء', tag: 'محل', url: 'https://yobe-eg.github.io/shop/', kind: 'cross' },
+    { id: 'yobe-store', name: 'يوبي — نسخة Cloudflare', cat: 'عملاء', tag: 'محل', url: 'https://yobe-store.pages.dev/', kind: 'cross' },
+    { id: 'story-denim', name: 'STORY — Cloudflare', cat: 'عملاء', tag: 'براند', url: 'https://story-denim.pages.dev/', kind: 'cross' },
+    { id: 'valantino-cf', name: 'فالنطينو — Cloudflare', cat: 'عملاء', tag: 'محل', url: 'https://valantino.pages.dev/', kind: 'cross' },
+    { id: 'abuhamza-cf', name: 'أبو حمزة — Cloudflare', cat: 'عملاء', tag: 'مطعم', url: 'https://abuhamza-eg.pages.dev/', kind: 'cross' },
+    { id: 'amrgta', name: 'ويب تك — amrgta.tech', cat: 'عملاء', tag: 'شركة', url: 'https://amrgta.tech/', kind: 'cross' }
+  ];
+
+  var PROXIES = [
+    function (u) { return 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u); },
+    function (u) { return 'https://corsproxy.io/?url=' + encodeURIComponent(u); }
+  ];
+
+  function load(u, i) {
+    var target = (i === undefined || i < 0) ? u : PROXIES[i](u);
+    return fetch(target, { cache: 'no-store', redirect: 'follow' }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.text();
+    }).then(function (t) {
+      if (!t || t.indexOf('<') < 0) throw new Error('empty');
+      return t;
+    }).catch(function (e) {
+      if (i === undefined || i < 0) {
+        if (PROXIES.length) return load(u, 0);
+        throw e;
+      }
+      if (i + 1 < PROXIES.length) return load(u, i + 1);
+      throw e;
+    });
+  }
+
+  function withBase(html, url) {
+    if (/<base\s/i.test(html)) return html;
+    var b = '<base href="' + url + '">';
+    if (/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i, function (m) { return m + b; });
+    if (/<html[^>]*>/i.test(html)) return html.replace(/<html[^>]*>/i, function (m) { return m + '<head>' + b + '</head>'; });
+    return b + html;
+  }
+
+  function openSite(s, card) {
+    var old = card.querySelector('.st');
+    if (old) old.textContent = 'بيحمّل…';
+    if (card) card.classList.add('loading');
+    load(s.url).then(function (html) {
+      var code = withBase(html, s.url);
+      if (code.length > 4 * 1024 * 1024) { toast('الموقع كبير جدًا (أكتر من ٤ ميجا)'); return; }
+      closeSites();
+      cm.setValue(code);
+      state.lesson = 0;
+      renderSteps(); runChecks(); renderPreview(true);
+      if (window.saveSiteAsProject) window.saveSiteAsProject(s.name, code);
+      save();
+      toast('«' + s.name + '» اتفتح — عدّل أي حرف وأي لون، ونزّل نسختك');
+    }).catch(function () {
+      toast('مش عارف أحمّل «' + s.name + '» دلوقتي — جرّب تاني، أو افتحه من لينكه');
+    }).then(function () {
+      if (card) card.classList.remove('loading');
+      if (old) old.textContent = s.tag || '';
+    });
+  }
+
+  var cat = 'الكل';
+
+  function renderCats() {
+    var box = document.getElementById('siteCats');
+    if (!box) return;
+    var cats = ['الكل', 'قوالب', 'مواقعي', 'عملاء'];
+    box.innerHTML = '';
+    cats.forEach(function (c) {
+      var b = document.createElement('button');
+      b.className = 'tpl-chip' + (c === cat ? ' on' : '');
+      b.textContent = c;
+      b.addEventListener('click', function () { cat = c; renderCats(); renderList(); });
+      box.appendChild(b);
+    });
+  }
+
+  function renderList() {
+    var box = document.getElementById('siteList');
+    if (!box) return;
+    var q = (document.getElementById('siteSearch').value || '').trim();
+    var list = (window.MY_SITES || []).filter(function (s) {
+      if (cat !== 'الكل' && s.cat !== cat) return false;
+      if (!q) return true;
+      return (s.name + ' ' + s.tag + ' ' + s.id).indexOf(q) > -1;
+    });
+    box.innerHTML = '';
+    document.getElementById('siteCount').textContent = list.length + ' موقع';
+    list.forEach(function (s) {
+      var d = document.createElement('div');
+      d.className = 'tpl-card site-card';
+      d.setAttribute('role', 'button');
+      d.setAttribute('tabindex', '0');
+      d.innerHTML = '<div class="tpl-thumb" style="background:linear-gradient(140deg,#1b3b5a,#0e2136)">'
+        + '<div class="mock"><i></i><i></i><i></i><i></i></div></div>'
+        + '<div class="b"><span class="tpl-cat">' + s.cat + ' · <span class="st">' + (s.tag || '') + '</span></span>'
+        + '<b>' + s.name + '</b><i dir="ltr" style="text-align:right">' + s.url.replace(/^https?:\/\//, '').replace(/\/$/, '') + '</i></div>';
+      d.addEventListener('click', function () { openSite(s, d); });
+      d.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSite(s, d); } });
+      box.appendChild(d);
+    });
+  }
+
+  function openSites() {
+    renderCats(); renderList();
+    document.getElementById('sitesOverlay').classList.add('show');
+  }
+  function closeSites() {
+    document.getElementById('sitesOverlay').classList.remove('show');
+  }
+
+  window.openMySites = openSites;
+
+  function init() {
+    var b = document.getElementById('btnSites');
+    if (b) b.addEventListener('click', openSites);
+    var cl = document.getElementById('sitesClose');
+    if (cl) cl.addEventListener('click', closeSites);
+    var ov = document.getElementById('sitesOverlay');
+    if (ov) ov.addEventListener('click', function (e) { if (e.target === ov) closeSites(); });
+    var s = document.getElementById('siteSearch');
+    if (s) s.addEventListener('input', renderList);
+    var mb = document.getElementById('mSites');
+    if (mb) mb.addEventListener('click', openSites);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(init, 80); });
+  else setTimeout(init, 80);
+})();
+
+</script>
+<script>
 /* ============ عمرو للمواقع — المشاريع المحفوظة ============ */
 (function () {
   'use strict';
@@ -3557,6 +3840,11 @@ if(document.readyState !== 'loading') init();
 
   function openProj() { renderList(); document.getElementById('projOverlay').classList.add('show'); }
   function closeProj() { document.getElementById('projOverlay').classList.remove('show'); }
+
+  window.saveSiteAsProject = function (name, code) {
+    var p = { id: newId(), name: (name || 'موقع').slice(0, 60), code: code, lesson: 0, done: [], updatedAt: Date.now() };
+    putProject(p).then(function () { setCur(p); renderList(); });
+  };
 
   /* ---------- التهيئة ---------- */
   function init() {
