@@ -4794,6 +4794,9 @@ window.OPENURL_TAKEOVER = true;
       th.classList.add('thumb-live');
       var fr = document.createElement('iframe');
       fr.className = 'thumb-frame';
+      /* الساندبوكس بيمنع أي موقع في الكارت إنه يخطف الصفحة أو يغيّر مكان البرنامج */
+      fr.setAttribute('sandbox', 'allow-scripts allow-same-origin');
+      fr.setAttribute('referrerpolicy', 'no-referrer');
       fr.setAttribute('scrolling', 'no');
       fr.setAttribute('tabindex', '-1');
       fr.setAttribute('loading', 'lazy');
