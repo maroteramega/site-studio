@@ -3741,6 +3741,7 @@ if(document.readyState !== 'loading') init();
     list.forEach(function (s) {
       var d = document.createElement('div');
       d.className = 'tpl-card site-card';
+      d.setAttribute('data-url', s.url);
       d.setAttribute('role', 'button');
       d.setAttribute('tabindex', '0');
       d.innerHTML = '<div class="tpl-thumb" style="background:linear-gradient(140deg,#1b3b5a,#0e2136)">'
@@ -3751,6 +3752,7 @@ if(document.readyState !== 'loading') init();
       d.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSite(s, d); } });
       box.appendChild(d);
     });
+    if (window.__thumbsAfterRender) setTimeout(window.__thumbsAfterRender, 40);
   }
 
   function openSites() {
@@ -4652,6 +4654,145 @@ window.OPENURL_TAKEOVER = true;
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(init, 240); });
   else setTimeout(init, 240);
+})();
+
+</script>
+<script>
+/* ============ عمرو للمواقع — قسم المكتبات بشكل مفهوم + معاينات حية للكروت ============ */
+(function () {
+  'use strict';
+
+  /* ---------- ١) المكتبات ---------- */
+  var INFO = {
+    gsap: { use: 'أنيميشن وحركة احترافية (تحريك أي عنصر)', demo: 'gsap' },
+    three: { use: 'مجسمات ورسومات 3D', demo: 'three' },
+    aos: { use: 'العناصر تظهر وانت بتنزل بالصفحة', demo: 'aos' },
+    fontawesome: { use: 'أيقونات جاهزة (فيسبوك، واتساب، نجوم…)', demo: 'fa' },
+    swiper: { use: 'سلايدر صور بيتحرك باللمس', demo: 'swiper' }
+  };
+
+  function statusOf(lib) {
+    var code = cm ? cm.getValue() : '';
+    var parts = [];
+    if (lib.url) parts.push(code.indexOf(lib.url) > -1);
+    if (lib.css) parts.push(code.indexOf(lib.css) > -1);
+    var on = parts.length > 0 && parts.every(Boolean);
+    var any = parts.some(Boolean);
+    if (on) return { on: true, txt: 'مضافة وشغالة', cls: 'ok' };
+    if (any) return { on: false, txt: 'ناقصة — شيلها وضيفها تاني', cls: 'warn' };
+    return { on: false, txt: 'مش مضافة', cls: 'off' };
+  }
+
+  function demo(lib) {
+    var id = INFO[lib.id] ? INFO[lib.id].demo : '';
+    if (!libPresent(lib)) { addLib(lib); }
+    var code = cm.getValue();
+    var snip = '';
+    if (id === 'gsap') snip = '<script>gsap.from("h1",{y:-40,opacity:0,duration:1});<\/script>';
+    else if (id === 'three') snip = '<script>if(window.THREE){var s=new THREE.Scene();var c2=new THREE.PerspectiveCamera(60,1,0.1,100);c2.position.z=4;var r2=new THREE.WebGLRenderer({antialias:true,alpha:true});r2.setSize(160,160);r2.domElement.style.cssText="display:block;margin:10px auto";var g2=new THREE.Mesh(new THREE.BoxGeometry(1.4,1.4,1.4),new THREE.MeshNormalMaterial());s.add(g2);document.body.appendChild(r2.domElement);function an(){g2.rotation.x+=0.01;g2.rotation.y+=0.013;r2.render(s,c2);requestAnimationFrame(an)}an()}<\/script>';
+    else if (id === 'aos') snip = '<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.css"><script>AOS.init();<\/script><div data-aos="fade-up" style="padding:14px;background:#1e293b;border-radius:10px;margin-top:12px">العنصر ده بيظهر بحركة</div>';
+    else if (id === 'fa') snip = '<div style="font-size:26px;padding:10px"><i class="fa-brands fa-whatsapp" style="color:#25d366"></i> <i class="fa-solid fa-star" style="color:#ffd166"></i> <i class="fa-solid fa-heart" style="color:#f43f5e"></i></div>';
+    else if (id === 'swiper') snip = '<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/Swiper/11.0.5/swiper-bundle.min.css"><script src="https://cdnjs.cloudflare.com/ajax/libs/Swiper/11.0.5/swiper-bundle.min.js"><\/script><div class="swiper" style="width:100%"><div class="swiper-wrapper"><div class="swiper-slide" style="background:#1e293b;padding:22px;border-radius:10px;text-align:center">صورة ١</div><div class="swiper-slide" style="background:#243b53;padding:22px;border-radius:10px;text-align:center">صورة ٢</div></div></div><script>new Swiper(".swiper",{loop:true})<\/script>';
+    if (snip && code.indexOf('<!-- demo -->') < 0) {
+      var bodyEnd = code.search(/<\/body>/i);
+      var add = '\n<!-- demo -->\n' + snip + '\n';
+      cm.setValue(bodyEnd > -1 ? code.slice(0, bodyEnd) + add + code.slice(bodyEnd) : code + add);
+      renderPreview(true);
+    }
+    toast('جرّبناها في المعاينة — شوف الشاشة');
+  }
+
+  window.renderLibs = function () {
+    var box = document.getElementById('libsList');
+    if (!box) return;
+    var head = '<div style="font-size:11.5px;color:#8698ab;line-height:1.9;margin-bottom:10px">' +
+      'مش لازم تضيف حاجة — موقعك بيشتغل من غيرهم. ضيف بس اللي عايز شكله. اللي بتضيفه بيتحفظ مع الملف ويفضل موجود لما ترجع.</div>';
+    box.innerHTML = head + LIBS.map(function (l) {
+      var st = statusOf(l);
+      var inf = INFO[l.id] || { use: l.ar };
+      return '<div class="lib-row">' +
+        '<div class="lr-main"><b>' + l.name + '</b><i>' + inf.use + '</i></div>' +
+        '<span class="lib-st ' + st.cls + '">' + st.txt + '</span>' +
+        '<button class="mini" data-demo="' + l.id + '">جرّبها</button>' +
+        '<button class="mini ' + (st.on ? '' : 'go') + '" data-lib="' + l.id + '">' + (st.on ? 'شيلها' : 'ضيفها') + '</button>' +
+        '</div>';
+    }).join('');
+    box.querySelectorAll('[data-lib]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var lib = LIBS.filter(function (x) { return x.id === b.getAttribute('data-lib'); })[0];
+        if (!lib) return;
+        if (statusOf(lib).on) removeLib(lib); else addLib(lib);
+        renderLibs(); renderPreview(true);
+      });
+    });
+    box.querySelectorAll('[data-demo]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var lib = LIBS.filter(function (x) { return x.id === b.getAttribute('data-demo'); })[0];
+        if (lib) demo(lib);
+      });
+    });
+  };
+
+  /* ---------- ٢) معاينات حية لكروت «مواقعي» ---------- */
+  var io = null;
+  function liveThumbs(only) {
+    var grid = document.getElementById('siteList');
+    if (!grid) return;
+    var cards = only ? [only] : Array.prototype.slice.call(grid.querySelectorAll('.tpl-card'));
+    cards.forEach(function (card) {
+      var th = card.querySelector('.tpl-thumb');
+      if (!th || th.getAttribute('data-live') === '1') return;
+      var url = card.getAttribute('data-url');
+      if (!url) return;
+      th.setAttribute('data-live', '1');
+      th.classList.add('thumb-live');
+      var fr = document.createElement('iframe');
+      fr.className = 'thumb-frame';
+      fr.setAttribute('scrolling', 'no');
+      fr.setAttribute('tabindex', '-1');
+      fr.setAttribute('loading', 'lazy');
+      fr.src = url;
+      th.innerHTML = '';
+      th.appendChild(fr);
+      var shade = document.createElement('span');
+      shade.className = 'thumb-shade';
+      th.appendChild(shade);
+    });
+  }
+
+  function watch() {
+    var grid = document.getElementById('siteList');
+    if (!grid) return;
+    if (!('IntersectionObserver' in window)) { liveThumbs(); return; }
+    if (!io) {
+      io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (en.isIntersecting) { liveThumbs(en.target); }
+        });
+      }, { root: grid, rootMargin: '200px' });
+    }
+    io.disconnect();
+    grid.querySelectorAll('.tpl-card').forEach(function (c) { io.observe(c); });
+    setTimeout(function () { grid.querySelectorAll('.tpl-card').forEach(function (c, i) { if (i < 8) io.observe(c); }); }, 30);
+  }
+
+  window.__thumbsAfterRender = function () { watch(); };
+
+  var btn = document.getElementById('btnLibs');
+  if (btn) btn.addEventListener('click', function () { setTimeout(function () { window.renderLibs(); }, 30); });
+
+  var css = document.createElement('style');
+  css.textContent =
+    '.lib-row{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #16212c;flex-wrap:wrap}' +
+    '.lr-main{flex:1;min-width:150px}.lr-main b{font-size:13px;display:block}.lr-main i{font-style:normal;font-size:11px;color:#8698ab}' +
+    '.lib-st{font-size:10px;padding:2px 8px;border-radius:20px;border:1px solid #2b3d4f;color:#8fa2b5}' +
+    '.lib-st.ok{border-color:#1f6b52;color:#8ff0cd;background:#0f2b23}' +
+    '.lib-st.warn{border-color:#6b5a1f;color:#e8d48a;background:#241f10}' +
+    '.lib-st.off{opacity:.8}' +
+    '.thumb-live{padding:0 !important;overflow:hidden;position:relative;background:#0b1219}' +
+    '.thumb-frame{position:absolute;top:0;left:0;width:1200px;height:800px;border:0;transform-origin:top left;transform:scale(.148);pointer-events:none}' +
+    '.thumb-shade{position:absolute;inset:0;background:linear-gradient(180deg,#0000 55%,#0b1219cc)}';
+  document.head.appendChild(css);
 })();
 
 </script>
