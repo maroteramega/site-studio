@@ -457,6 +457,59 @@ header .brand #projName{color:#2ee6a8;font-weight:600}
 }
 
 </style>
+<style>
+/* ============ عمرو للمواقع — شريط المعاينة (مقاس/وضع/تصفح) ============ */
+
+.phone-head{flex-wrap:wrap;gap:6px;row-gap:6px}
+#pvBar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;width:100%;order:5;margin-top:2px}
+#pvBar .seg{display:flex;background:#0b1219;border:1px solid #26374a;border-radius:8px;overflow:hidden}
+#pvBar .seg button{background:none;border:0;color:#93a6ba;font-family:inherit;font-size:11px;padding:5px 9px;cursor:pointer}
+#pvBar .seg button.on{background:#0f2b23;color:#8ff0cd}
+#pvBar .devsize{font-size:10.5px;color:#7d8fa2;font-variant-numeric:tabular-nums;margin-inline-start:auto}
+
+/* مقبض السحب */
+#devGrip{position:absolute;top:50%;inset-inline-end:-9px;transform:translateY(-50%);
+  width:18px;height:64px;border-radius:9px;background:#16222e;border:1px solid #2b3d4f;
+  display:grid;place-items:center;cursor:ew-resize;z-index:5;touch-action:none}
+#devGrip:hover{background:#1d2c3a;border-color:#3a5570}
+#devGrip i{display:block;width:2px;height:26px;border-radius:2px;background:#5d7691;
+  box-shadow:4px 0 0 #5d7691,-4px 0 0 #5d7691}
+
+.device{position:relative}
+.device-outer{position:relative;overflow:visible !important}
+
+@media (max-width:900px){
+  #pvBar{gap:5px}
+  #pvBar .seg button{padding:5px 8px;font-size:10.5px}
+  #devGrip{display:none}
+}
+
+/* حالة الحفظ السحابي */
+header .brand .cloud{font-size:9.5px;padding:2px 7px;border-radius:20px;margin-inline-start:6px;vertical-align:middle;
+  border:1px solid #2b3d4f;color:#8fa2b5;background:#101a24}
+header .brand .cloud.ok{border-color:#1f6b52;color:#8ff0cd;background:#0f2b23}
+header .brand .cloud.off{border-color:#4a3a1f;color:#e0c48a;background:#241d10}
+
+/* افتح موقع */
+.open-modal{grid-template-columns:1fr !important;width:min(520px,100%)}
+.open-head{padding:15px 18px 10px;border-bottom:1px solid var(--line)}
+.open-head h3{margin:0;font-size:16px}
+.open-head span{font-size:11.5px;color:var(--muted);display:block;margin-top:3px}
+.open-body{padding:14px 18px}
+.open-opt{display:block;width:100%;text-align:start;background:#0f1720;border:1px solid #22303f;border-radius:12px;
+  padding:13px 14px;color:inherit;font-family:inherit;cursor:pointer}
+.open-opt:hover{border-color:#2ee6a8aa;background:#0f1f1a}
+.open-opt b{display:block;font-size:13.5px;margin-bottom:4px}
+.open-opt i{font-style:normal;font-size:11px;color:#8698ab;line-height:1.7}
+.open-or{text-align:center;font-size:11px;color:#6f8093;margin:12px 0}
+.open-url{display:flex;gap:8px}
+.open-url input{flex:1;background:#0b1219;border:1px solid #26374a;color:#e8eef5;padding:10px 12px;border-radius:9px;
+  font-size:12px;font-family:Consolas,monospace;outline:none;text-align:left}
+.open-url input:focus{border-color:#2ee6a8}
+.open-note{font-size:10.5px;color:#6f8093;line-height:1.8;margin-top:10px}
+.open-foot{padding:10px 18px 14px;border-top:1px solid var(--line);text-align:left}
+
+</style>
 </head>
 <body>
 <header>
@@ -468,7 +521,7 @@ header .brand #projName{color:#2ee6a8;font-weight:600}
     </div>
     <div>
       <h1>عمرو للمواقع</h1>
-      <span id="projName">موقعي الأول</span>
+      <span id="projName">موقعي الأول</span><span class="cloud" id="cloudState">بيوصل…</span>
     </div>
   </div>
   <div class="spacer"></div>
@@ -646,6 +699,28 @@ header .brand #projName{color:#2ee6a8;font-weight:600}
     </div>
     <div class="proj-list" id="projList"></div>
     <div class="proj-foot"><button class="mini" id="projClose">قفل</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="openOverlay">
+  <div class="modal open-modal">
+    <div class="open-head">
+      <h3>افتح موقع</h3>
+      <span>من ملف على جهازك، أو بلينك الموقع</span>
+    </div>
+    <div class="open-body">
+      <button class="open-opt" id="openFile">
+        <b>📁 من جهازي</b>
+        <i>اختار ملف HTML من فولدرات الجهاز وافتحه في المحرر</i>
+      </button>
+      <div class="open-or">أو</div>
+      <div class="open-url">
+        <input id="openUrl" placeholder="https://maroteramega.github.io/..." dir="ltr" autocomplete="off">
+        <button class="mini go" id="openGo">افتح اللينك</button>
+      </div>
+      <div class="open-note">اللينكات اللي على جيت هاب والمواقع بتاعتك بتفتح عادي. لو موقع رفض، نزّل الملف وارفعه.</div>
+    </div>
+    <div class="open-foot"><button class="mini" id="openClose">قفل</button></div>
   </div>
 </div>
 
@@ -3381,7 +3456,7 @@ if(document.readyState !== 'loading') init();
   var fileIn = document.getElementById('fileIn');
   var btnUp = document.getElementById('btnUpload');
   if (btnUp && fileIn) {
-    btnUp.addEventListener('click', function () { fileIn.click(); });
+    if (!window.OPENURL_TAKEOVER) btnUp.addEventListener('click', function () { fileIn.click(); });
     fileIn.addEventListener('change', function () {
       var f = fileIn.files && fileIn.files[0];
       if (!f) return;
@@ -3684,6 +3759,526 @@ if(document.readyState !== 'loading') init();
 
 </script>
 <script>
+/* ============ عمرو للمواقع — المعاينة: مقاس بالسحب + موبايل/ديسكتوب + تصفح ============ */
+(function () {
+  'use strict';
+
+  var W_KEY = 'amr_dev_w', M_KEY = 'amr_dev_mode';
+  var MIN_W = 300, MAX_W = 520;
+  var RATIO = 844 / 390;
+
+  if (!state.devW) {
+    var saved = parseInt(localStorage.getItem(W_KEY) || '0', 10);
+    state.devW = (saved >= MIN_W && saved <= MAX_W) ? saved : 390;
+  }
+  if (!state.devMode) state.devMode = localStorage.getItem(M_KEY) || 'mobile';
+  if (state.browse === undefined) state.browse = false;
+
+  function dims() {
+    if (state.devMode === 'desktop') return { w: 1366, h: 820 };
+    return { w: state.devW, h: Math.round(state.devW * RATIO) };
+  }
+
+  window.fitDevice = function () {
+    var stage = el('stage'), device = el('device'), outer = el('deviceOuter');
+    if (!stage || !device) return;
+    var d = dims();
+    var full = document.body.classList.contains('fs');
+    var availW = (full ? window.innerWidth : stage.clientWidth) - 28;
+    var availH = (full ? window.innerHeight - 44 : stage.clientHeight) - 28;
+    var k = Math.min(1, availW / d.w, availH / d.h);
+    k = Math.max(0.2, k);
+    device.style.width = d.w + 'px';
+    device.style.height = d.h + 'px';
+    device.style.transform = 'scale(' + k + ')';
+    outer.style.width = (d.w * k) + 'px';
+    outer.style.height = (d.h * k) + 'px';
+    var lab = el('devSize');
+    if (lab) lab.textContent = d.w + ' × ' + d.h;
+    var r = el('devRatio');
+    if (r) r.textContent = state.devMode === 'desktop' ? 'ديسكتوب' : 'موبايل';
+  };
+
+  /* ---------- شريط أدوات المعاينة ---------- */
+  function buildBar() {
+    var head = document.querySelector('.phone-head');
+    if (!head || document.getElementById('pvBar')) return;
+    var bar = document.createElement('div');
+    bar.id = 'pvBar';
+    bar.innerHTML =
+      '<div class="seg" id="segMode">' +
+        '<button data-mode="mobile" class="on">موبايل</button>' +
+        '<button data-mode="desktop">ديسكتوب</button>' +
+      '</div>' +
+      '<div class="seg" id="segAct">' +
+        '<button data-act="pick" class="on">تحديد</button>' +
+        '<button data-act="browse">تصفح</button>' +
+      '</div>' +
+      '<button class="mini" id="btnBack" title="رجوع للصفحة اللي قبلها">→ رجوع</button>' +
+      '<button class="mini" id="btnHome" title="ارجع لأول الصفحة">⌂ البداية</button>' +
+      '<span class="devsize" id="devSize">390 × 844</span>';
+    head.appendChild(bar);
+
+    bar.querySelectorAll('#segMode button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        state.devMode = b.getAttribute('data-mode');
+        localStorage.setItem(M_KEY, state.devMode);
+        bar.querySelectorAll('#segMode button').forEach(function (x) { x.classList.toggle('on', x === b); });
+        fitDevice();
+      });
+    });
+
+    bar.querySelectorAll('#segAct button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var browse = b.getAttribute('data-act') === 'browse';
+        state.browse = browse;
+        state.pick = !browse;
+        bar.querySelectorAll('#segAct button').forEach(function (x) { x.classList.toggle('on', x === b); });
+        var pk = document.getElementById('btnPick');
+        if (pk) pk.classList.toggle('on', state.pick);
+        try {
+          var d = document.getElementById('preview').contentDocument;
+          if (d && d.documentElement) d.documentElement.classList.toggle('pick-on', !!state.pick);
+        } catch (e) {}
+        toast(browse ? 'وضع التصفح: دوس على أي لينك جوه الموقع وهو هيفتح' : 'وضع التحديد: دوس على أي عنصر يعلّم على كوده');
+      });
+    });
+
+    document.getElementById('btnBack').addEventListener('click', function () {
+      var fr = document.getElementById('preview');
+      try {
+        if (fr.contentWindow.history.length > 1) fr.contentWindow.history.back();
+        else toast('مفيش صفحة قبل كده');
+      } catch (e) { toast('مش قادر أرجع'); }
+    });
+
+    document.getElementById('btnHome').addEventListener('click', function () {
+      renderPreview(true);
+      toast('رجعنا لأول الصفحة');
+    });
+
+    /* المقاس المحفوظ */
+    bar.querySelectorAll('#segMode button').forEach(function (b) {
+      b.classList.toggle('on', b.getAttribute('data-mode') === state.devMode);
+    });
+  }
+
+  /* ---------- سحب الحافة لتغيير العرض ---------- */
+  function buildHandle() {
+    var outer = el('deviceOuter');
+    if (!outer || document.getElementById('devGrip')) return;
+    var g = document.createElement('div');
+    g.id = 'devGrip';
+    g.title = 'اسحب لتغيير عرض الشاشة';
+    g.innerHTML = '<i></i>';
+    outer.appendChild(g);
+
+    var dragging = false, startX = 0, startW = 0;
+
+    function down(e) {
+      if (state.devMode !== 'mobile') { toast('السحب في وضع الموبايل — دوس «موبايل» الأول'); return; }
+      dragging = true;
+      startX = (e.touches ? e.touches[0].clientX : e.clientX);
+      startW = state.devW;
+      document.body.style.cursor = 'ew-resize';
+      e.preventDefault();
+    }
+    function move(e) {
+      if (!dragging) return;
+      var x = (e.touches ? e.touches[0].clientX : e.clientX);
+      var dx = x - startX;
+      /* الاتجاه: الإطار في نص الشاشة، السحب لبره يكبّر */
+      var next = Math.round(startW + dx * (document.dir === 'rtl' ? -1 : 1));
+      if (Math.abs(dx) < 3) next = startW;
+      next = Math.max(MIN_W, Math.min(MAX_W, next));
+      if (next !== state.devW) {
+        state.devW = next;
+        fitDevice();
+      }
+      e.preventDefault();
+    }
+    function up() {
+      if (!dragging) return;
+      dragging = false;
+      document.body.style.cursor = '';
+      localStorage.setItem(W_KEY, String(state.devW));
+      toast('عرض الشاشة: ' + state.devW + ' بكسل');
+    }
+
+    g.addEventListener('mousedown', down);
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', up);
+    g.addEventListener('touchstart', down, { passive: false });
+    window.addEventListener('touchmove', move, { passive: false });
+    window.addEventListener('touchend', up);
+  }
+
+  function init() {
+    buildBar();
+    buildHandle();
+    /* زرار التحديد القديم يبقى متزامن مع السويتش */
+    var pk = document.getElementById('btnPick');
+    if (pk) {
+      pk.addEventListener('click', function () {
+        state.browse = !state.pick;
+        var seg = document.querySelectorAll('#segAct button');
+        seg.forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-act') === (state.pick ? 'pick' : 'browse')); });
+      });
+    }
+    fitDevice();
+    window.addEventListener('resize', fitDevice);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(init, 120); });
+  else setTimeout(init, 120);
+})();
+
+</script>
+<script>
+/* ============ عمرو للمواقع — تغيير صورة بالدوس عليها (في وضع التصفح) ============ */
+(function () {
+  'use strict';
+
+  var input = null;
+
+  function ensureInput() {
+    if (input) return input;
+    input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.style.display = 'none';
+    document.body.appendChild(input);
+    return input;
+  }
+
+  function findTagRange(code, off) {
+    var end = code.indexOf('>', off);
+    if (end < 0) return null;
+    return [off, end + 1];
+  }
+
+  function replaceSrc(code, off, dataUrl) {
+    var r = findTagRange(code, off);
+    if (!r) return null;
+    var tag = code.slice(r[0], r[1]);
+    if (!/^<img/i.test(tag)) return null;
+    var out;
+    if (/\ssrc\s*=\s*"[^"]*"/i.test(tag)) out = tag.replace(/\ssrc\s*=\s*"[^"]*"/i, ' src="' + dataUrl + '"');
+    else if (/\ssrc\s*=\s*'[^']*'/i.test(tag)) out = tag.replace(/\ssrc\s*=\s*'[^']*'/i, ' src="' + dataUrl + '"');
+    else out = tag.replace(/^<img/i, '<img src="' + dataUrl + '"');
+    return code.slice(0, r[0]) + out + code.slice(r[1]);
+  }
+
+  function handleImg(elImg) {
+    var host = elImg.closest ? elImg.closest('[data-ost]') : null;
+    if (!host) { toast('الصورة دي جاية من JavaScript — مش مكتوبة في HTML'); return; }
+    var off = parseInt(host.getAttribute('data-ost'), 10);
+    var fi = ensureInput();
+    fi.value = '';
+    fi.onchange = function () {
+      var f = fi.files && fi.files[0];
+      if (!f) return;
+      var mb = f.size / (1024 * 1024);
+      if (mb > 1.5) toast('الصورة كبيرة (' + mb.toFixed(1) + ' ميجا) — الملف هيكبر، بس هنكمل');
+      var rd = new FileReader();
+      rd.onload = function () {
+        var dataUrl = String(rd.result || '');
+        var code = cm.getValue();
+        var next = replaceSrc(code, off, dataUrl);
+        if (!next) { toast('مش عارف ألاقي الصورة دي في الكود'); return; }
+        var a = code.slice(0, off).split('\n').length - 1;
+        cm.setValue(next);
+        renderPreview(true);
+        cm.setCursor({ line: a, ch: 0 });
+        cm.scrollIntoView({ line: a, ch: 0 }, 100);
+        toast('الصورة اتغيّرت — ' + (f.name || 'صورة جديدة'));
+      };
+      rd.readAsDataURL(f);
+    };
+    fi.click();
+  }
+
+  function bind() {
+    var fr = document.getElementById('preview');
+    var doc = null;
+    try { doc = fr.contentDocument; } catch (e) { return; }
+    if (!doc || !doc.documentElement || doc.__imgBound) return;
+    doc.__imgBound = true;
+    doc.addEventListener('click', function (e) {
+      if (state.pick) return;            /* وضع التحديد له معالجه */
+      var t = e.target;
+      if (!t || t.nodeType !== 1) return;
+      var img = t.tagName === 'IMG' ? t : (t.querySelector ? t.querySelector('img') : null);
+      if (!img) return;
+      e.preventDefault();
+      e.stopPropagation();
+      handleImg(img);
+    }, true);
+    try {
+      doc.documentElement.classList.toggle('browse-on', !state.pick);
+    } catch (e) {}
+  }
+
+  document.getElementById('preview').addEventListener('load', function () { setTimeout(bind, 30); });
+  window.addEventListener('load', function () { setTimeout(bind, 200); });
+})();
+
+</script>
+<script>
+/* ============ عمرو للمواقع — حفظ سحابي (Firebase) مع fallback محلي ============ */
+(function () {
+  'use strict';
+
+  var CFG = {
+    apiKey: 'AIzaSyC2_WkjbPfzn2H_t9sLBl_HL6IKjUO4owQ',
+    authDomain: 'site-studio-156be.firebaseapp.com',
+    projectId: 'site-studio-156be',
+    storageBucket: 'site-studio-156be.firebasestorage.app',
+    messagingSenderId: '325615266531',
+    appId: '1:325615266531:web:02b0da1f45d867369d73d6'
+  };
+
+  var DOCS = 'https://firestore.googleapis.com/v1/projects/' + CFG.projectId + '/databases/(default)/documents';
+  var AUTH = 'https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=' + CFG.apiKey;
+  var TKEY = 'amr_fb_token', UKEY = 'amr_fb_uid';
+  var uid = null, token = null, online = false, pending = {};
+
+  function status(text, ok) {
+    var s = document.getElementById('cloudState');
+    if (!s) return;
+    s.textContent = text;
+    s.className = 'cloud ' + (ok ? 'ok' : 'off');
+  }
+
+  function loadTok() {
+    try {
+      var t = JSON.parse(localStorage.getItem(TKEY) || 'null');
+      if (t && t.exp > Date.now() + 60000) { token = t.id; uid = localStorage.getItem(UKEY); }
+    } catch (e) {}
+  }
+
+  function saveTok(id, expiresIn, u) {
+    token = id; uid = u;
+    try {
+      localStorage.setItem(TKEY, JSON.stringify({ id: id, exp: Date.now() + (expiresIn - 60) * 1000 }));
+      localStorage.setItem(UKEY, u);
+    } catch (e) {}
+  }
+
+  function signIn() {
+    if (token && uid) { online = true; status('سحابي ✓', true); return Promise.resolve(); }
+    return fetch(AUTH, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ returnSecureToken: true }) })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d && d.idToken) {
+          saveTok(d.idToken, Number(d.expiresIn || 3600), d.localId);
+          online = true;
+          status('سحابي ✓', true);
+          return syncAll();
+        }
+        throw new Error((d && d.error && d.error.message) || 'auth');
+      })
+      .catch(function () { online = false; status('محلي بس', false); });
+  }
+
+  function fsVal(v) {
+    if (typeof v === 'string') return { stringValue: v };
+    if (typeof v === 'number') return { integerValue: String(v) };
+    if (typeof v === 'boolean') return { booleanValue: v };
+    if (Array.isArray(v)) return { arrayValue: { values: v.map(fsVal) } };
+    return { nullValue: null };
+  }
+
+  function toFields(p) {
+    return {
+      fields: {
+        name: fsVal(p.name || ''),
+        code: fsVal(p.code || ''),
+        lesson: fsVal(Number(p.lesson || 0)),
+        done: fsVal(p.done || []),
+        updatedAt: fsVal(Number(p.updatedAt || Date.now()))
+      }
+    };
+  }
+
+  function fromDoc(d) {
+    var f = d.fields || {};
+    var done = [];
+    if (f.done && f.done.arrayValue && f.done.arrayValue.values) {
+      done = f.done.arrayValue.values.map(function (x) { return x.stringValue; }).filter(Boolean);
+    }
+    return {
+      id: (d.name || '').split('/').pop(),
+      name: (f.name && f.name.stringValue) || 'من غير اسم',
+      code: (f.code && f.code.stringValue) || '',
+      lesson: Number((f.lesson && f.lesson.integerValue) || 0),
+      done: done,
+      updatedAt: Number((f.updatedAt && f.updatedAt.integerValue) || 0),
+      cloud: true
+    };
+  }
+
+  function push(p) {
+    if (!online || !token || !p || !p.id) return Promise.resolve(false);
+    var url = DOCS + '/users/' + uid + '/projects/' + encodeURIComponent(p.id) + '?key=' + CFG.apiKey;
+    return fetch(url, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify(toFields(p))
+    }).then(function (r) {
+      if (r.status === 401 || r.status === 403) { token = null; online = false; status('محلي بس', false); }
+      return r.ok;
+    }).catch(function () { return false; });
+  }
+
+  function pull() {
+    if (!online || !token) return Promise.resolve([]);
+    var url = DOCS + '/users/' + uid + '/projects?pageSize=100&key=' + CFG.apiKey;
+    return fetch(url, { headers: { Authorization: 'Bearer ' + token } })
+      .then(function (r) { return r.ok ? r.json() : { documents: [] }; })
+      .then(function (d) { return (d.documents || []).map(fromDoc); })
+      .catch(function () { return []; });
+  }
+
+  function merge(remote) {
+    if (!remote.length || !window.cloudMerge) return Promise.resolve();
+    return window.cloudMerge(remote);
+  }
+
+  function syncAll() { return pull().then(merge); }
+
+  window.cloudPush = function (p) {
+    if (!online) { pending[p.id] = p; return; }
+    push(p);
+  };
+  window.cloudFlush = function () {
+    var ids = Object.keys(pending);
+    if (!ids.length) return;
+    var ps = ids.map(function (k) { return pending[k]; });
+    pending = {};
+    ps.forEach(push);
+  };
+  window.cloudOnline = function () { return online; };
+
+  function init() {
+    loadTok();
+    status('بيوصل…', false);
+    signIn().then(function () { setTimeout(function () { if (!online) status('محلي بس', false); }, 200); });
+    window.addEventListener('online', function () { signIn().then(function () { window.cloudFlush && window.cloudFlush(); }); });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(init, 900); });
+  else setTimeout(init, 900);
+})();
+
+</script>
+<script>
+/* ============ عمرو للمواقع — افتح موقع: من ملف أو من لينك ============ */
+window.OPENURL_TAKEOVER = true;
+(function () {
+  'use strict';
+
+  var PROXIES = [
+    function (u) { return 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u); },
+    function (u) { return 'https://corsproxy.io/?url=' + encodeURIComponent(u); },
+    function (u) { return 'https://r.jina.ai/' + u; }
+  ];
+
+  function fetchT(url, ms) {
+    return new Promise(function (res, rej) {
+      var done = false;
+      var ctl = window.AbortController ? new AbortController() : null;
+      var timer = setTimeout(function () {
+        if (done) return;
+        done = true;
+        try { if (ctl) ctl.abort(); } catch (e) {}
+        rej(new Error('timeout'));
+      }, ms);
+      fetch(url, { cache: 'no-store', redirect: 'follow', signal: ctl ? ctl.signal : undefined }).then(function (r) {
+        if (done) return;
+        done = true; clearTimeout(timer); res(r);
+      }).catch(function (e) {
+        if (done) return;
+        done = true; clearTimeout(timer); rej(e);
+      });
+    });
+  }
+
+  function get(u, i) {
+    var target = (i === undefined || i < 0) ? u : PROXIES[i](u);
+    return fetchT(target, 12000).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.text();
+    }).then(function (t) {
+      if (!t || t.indexOf('<') < 0) throw new Error('empty');
+      return t;
+    }).catch(function (e) {
+      if (i === undefined || i < 0) return get(u, 0);
+      if (i + 1 < PROXIES.length) return get(u, i + 1);
+      throw e;
+    });
+  }
+
+  function withBase(html, url) {
+    if (/<base\s/i.test(html)) return html;
+    var b = '<base href="' + url + '">';
+    if (/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i, function (m) { return m + b; });
+    if (/<html[^>]*>/i.test(html)) return html.replace(/<html[^>]*>/i, function (m) { return m + '<head>' + b + '</head>'; });
+    return b + html;
+  }
+
+  function openFromUrl() {
+    var raw = (document.getElementById('openUrl').value || '').trim();
+    if (!raw) { toast('حط لينك الأول'); return; }
+    if (!/^https?:\/\//i.test(raw)) raw = 'https://' + raw;
+    var btn = document.getElementById('openGo');
+    btn.disabled = true;
+    btn.textContent = 'بيحمّل…';
+    get(raw).then(function (html) {
+      var code = withBase(html, raw);
+      closeOv();
+      cm.setValue(code);
+      state.lesson = 0;
+      renderSteps(); runChecks(); renderPreview(true); save();
+      toast('الموقع اتفتح — عدّل أي حرف وأي لون');
+    }).catch(function () {
+      toast('الموقع ده مش بيسمح بجلب الكود — نزّل الملف وارفعه');
+    }).then(function () {
+      btn.disabled = false;
+      btn.textContent = 'افتح اللينك';
+    });
+  }
+
+  function openOv() {
+    document.getElementById('openOverlay').classList.add('show');
+    setTimeout(function () { var i = document.getElementById('openUrl'); if (i) i.focus(); }, 80);
+  }
+  function closeOv() { document.getElementById('openOverlay').classList.remove('show'); }
+
+  function init() {
+    var b = document.getElementById('btnUpload');
+    if (b) b.addEventListener('click', function (e) { e.preventDefault(); openOv(); });
+    var c = document.getElementById('openClose');
+    if (c) c.addEventListener('click', closeOv);
+    var ov = document.getElementById('openOverlay');
+    if (ov) ov.addEventListener('click', function (e) { if (e.target === ov) closeOv(); });
+    var go = document.getElementById('openGo');
+    if (go) go.addEventListener('click', openFromUrl);
+    var u = document.getElementById('openUrl');
+    if (u) u.addEventListener('keydown', function (e) { if (e.key === 'Enter') openFromUrl(); });
+    var f = document.getElementById('openFile');
+    if (f) f.addEventListener('click', function () {
+      closeOv();
+      var fi = document.getElementById('fileIn');
+      if (fi) fi.click();
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(init, 140); });
+  else setTimeout(init, 140);
+})();
+
+</script>
+<script>
 /* ============ عمرو للمواقع — المشاريع المحفوظة ============ */
 (function () {
   'use strict';
@@ -3780,6 +4375,7 @@ if(document.readyState !== 'loading') init();
     cur.done = state.done.slice();
     cur.updatedAt = Date.now();
     if (!cur.name || cur.name === 'موقع من غير اسم') cur.name = guessName(cur.code);
+    if (window.cloudPush) { try { window.cloudPush(cur); } catch (e) {} }
     putProject(cur).then(function () {
       var lab = document.getElementById('projName');
       if (lab) lab.textContent = cur.name;
@@ -3865,6 +4461,28 @@ if(document.readyState !== 'loading') init();
 
   function openProj() { renderList(); document.getElementById('projOverlay').classList.add('show'); }
   function closeProj() { document.getElementById('projOverlay').classList.remove('show'); }
+
+  window.cloudMerge = function (remote) {
+    return allProjects().then(function (local) {
+      var byId = {};
+      local.forEach(function (p) { byId[p.id] = p; });
+      var jobs = [];
+      remote.forEach(function (r) {
+        var l = byId[r.id];
+        if (!l || (r.updatedAt || 0) > (l.updatedAt || 0)) {
+          jobs.push(putProject({
+            id: r.id, name: r.name, code: r.code, lesson: r.lesson || 0,
+            done: r.done || [], updatedAt: r.updatedAt || Date.now()
+          }));
+          byId[r.id] = r;
+        }
+      });
+      return Promise.all(jobs).then(function () {
+        if (jobs.length) renderList();
+        return jobs.length;
+      });
+    });
+  };
 
   window.saveSiteAsProject = function (name, code) {
     var p = { id: newId(), name: (name || 'موقع').slice(0, 60), code: code, lesson: 0, done: [], updatedAt: Date.now() };
